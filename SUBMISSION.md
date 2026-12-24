@@ -60,8 +60,10 @@ CORS, Vercel static hosting; OpenAI-compatible BYOK routing (Mozilla Otari by
 default). Founded by Mohammed Saque N.
 
 ## Links to fill in at submission
-- Live agentic website URL: _<deployed Vercel URL>_ (must serve
-  `/agent-manifest.json` with CORS; keep live until ≥ 18 Jan 2027 5pm PT)
+- Live agentic website URL: https://exportdoc-agentic-web.vercel.app
+  (deployed 24 Dec 2026; `/`, `/partner.html`, `/agent-manifest.json`,
+  `/exportdoc_copilot.network.json` and `/links.json` verified 200 with
+  `Access-Control-Allow-Origin: *`; keep live until ≥ 18 Jan 2027 5pm PT)
 - Video: _<public YouTube URL, <2 min>_
 - Screenshots: home sample result, Check page mismatches table, Agents page,
   partner cross-site result, AI model settings.
@@ -97,9 +99,14 @@ no third-party trademarks/music. Record screen + face cam, ~1:45 target.
 1. **Devpost account + Join Hackathon** on cognizant-agenticweb.devpost.com
    (also unlocks Otari credits for early registrants — first 100 per repo README).
 2. **Otari account/key** for the chat demo + video (low spending limit key).
-3. **Deploy** this folder to Vercel (steps in README) and share the live URL.
+3. ~~Deploy this folder to Vercel~~ — done 24 Dec 2026:
+   https://exportdoc-agentic-web.vercel.app (production, verified 200 + CORS).
+   Note: the Vercel project is not Git-linked (GitHub integration did not
+   cover this repo), so future changes need a redeploy of the local files.
 4. **Run official conformance check** `node conformance/check_site.mjs <URL>`
-   (or approve Baz to run it once deployed) and fix any FAIL.
+   and fix any FAIL. Not yet run: the checker repo triggered an
+   execution-risk check on clone, so it needs Ace's explicit go-ahead to run
+   that third-party code.
 5. **Record + upload the <2-min video** (script above; Ace appears/narrates).
 6. **Screenshots** of the live site.
 7. **Final submission approval** on Devpost before 11 Jan 2027 21:30 IST —
