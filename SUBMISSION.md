@@ -135,3 +135,22 @@ visualisation, KPI result tiles), three one-click demo scenarios
 judge verification path, Agents-page toolbox-filter bug fix found via
 screenshot QA, Devpost screenshots in `screenshots/`. Tests 58/58.
 Conformance files (manifest/network/links/CORS) untouched.
+
+## Conformance re-run after upgrade (24 Dec 2026)
+Ace explicitly approved re-running the official checker after the upgrade
+(commit 5ec708f). Result against https://exportdoc-agentic-web.vercel.app/ :
+**published-files check PASS on every criterion again** (S1, S2, M1–M5, L1,
+N1–N12, F1, R1 reference runtime loads it and starts at the front agent) —
+the checker itself states "The files meet the Stage 1 criteria". Same VM
+DNS caveat as before: real public IP (216.198.79.131, from public DNS)
+bound over /etc/hosts in a mount namespace; site fetched live over HTTPS.
+Full page check attempted twice and still cannot complete on this VM
+(checker exit 2, "a problem in the check, not in your site"): Playwright
+headless-shell Chrome refuses to run sandboxed as root, and Meta Chromium
+refuses to start under the checker; running as a non-root user inside the
+mount namespace is not permitted here. No Otari key was set, so the
+real-model request was skipped (checker: result can still PASS without it,
+but it won't confirm a real model accepts the page's requests). Tests
+58/58; live pages/JSON verified 200 with CORS `*`. Still to do before
+submitting: full page check with an Otari key from a normal (non-root)
+machine to confirm page-check PASS.
