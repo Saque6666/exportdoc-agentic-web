@@ -3,9 +3,23 @@
 <link rel="agent-manifest" href="./agent-manifest.json"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./assets/styles.css"></head><body>
 <header><div class="wrap"><a class="logo" href="./index.html">ExportDoc <span>Copilot</span></a>
 <nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
-<section class="hero"><h1>The document that checks itself.</h1>
+<section class="hero"><p class="eyebrow">Open agentic website · Trade documents</p><h1>The document that checks itself.</h1>
 <p>ExportDoc Copilot is an <strong>open agentic website</strong>: its agent network is published as JSON, runs in your browser on your own LLM key, and can be called by other agentic websites. An Extractor, a Cross-checker and a Compliance agent verify that a commercial invoice and packing list agree — HS code, quantity, value — before customs ever sees them.</p>
-<p><button id="run-sample">Run the sample check (no key needed)</button> <a class="btn secondary" href="./check.html">Check your own documents</a></p></section>
+<p><button id="run-sample">Run the 60-second demo (no key needed)</button> <a class="btn secondary" href="./partner.html">See another site call our agents</a></p>
+<div class="trust"><span>Runs in your browser</span><span>Your key, your router</span><span>No account</span><span>Published agent manifest</span><span>Cross-site callable</span></div></section>
+
+<section><h2>Try it in one click — three demo shipments</h2>
+<p class="small">Fictional demo data, labelled as such. Each run executes the full Extractor → Cross-checker → Compliance network on this device; nothing is uploaded.</p>
+<div class="grid" id="scenarios"></div></section>
+
+<section class="card"><h2>How the agent network works</h2>
+<div class="flow" aria-label="Agent network flow">
+<div class="node"><b>Front agent</b><small>Routes your request</small></div><span class="arrow">→</span>
+<div class="node"><b>Extractor</b><small>Validates &amp; normalises both documents</small></div><span class="arrow">→</span>
+<div class="node"><b>Cross-checker</b><small>Compares every field, both values shown</small></div><span class="arrow">→</span>
+<div class="node"><b>Compliance</b><small>HS format, Incoterm, currency, origin</small></div><span class="arrow">→</span>
+<div class="node"><b>Verdict</b><small>Fix before filing — or ready for broker review</small></div></div>
+<p>The network itself is public data — <a href="./agent-manifest.json"><code>agent-manifest.json</code></a> and <a href="./exportdoc_copilot.network.json"><code>exportdoc_copilot.network.json</code></a> — so a freight forwarder's, marketplace's or bank's agentic website can discover these agents, ask its visitor's consent, and call the Cross-checker before accepting a shipment. No account, no API-key exchange, no server on either side.</p></section>
 
 <section class="card" id="sample-result" hidden><h2>Sample check result</h2><div id="sample-out"></div></section>
 
@@ -30,6 +44,18 @@
 <div class="card"><h3>2 · Cross-checker</h3><p>Compares both documents field by field and reports every mismatch with invoice value, packing-list value and the fix.</p></div>
 <div class="card"><h3>3 · Compliance</h3><p>HS-code format, Incoterm, currency and origin checks, ending in a fix-before-filing or ready-for-broker-review verdict.</p></div>
 </section>
+
+<section class="card"><h2>Why this matters</h2>
+<p>When an invoice and packing list disagree, the problem is usually found at the worst possible moment — by customs, after the goods have moved. A pre-check that runs <em>before</em> filing turns a held shipment and a broker phone call into a two-minute fix at the exporter's desk. Because the agents are published and cross-site callable, that check can happen wherever the shipment is first touched: the exporter's own site, a forwarder's booking flow, or a marketplace checkout.</p>
+<p class="small">Honest framing: this is a shadow pre-check on structured data. We claim no users, no saved-cost figures and no customs outcomes — the demo above is the evidence, and it runs in front of you.</p></section>
+
+<section class="card"><h2>Verify it yourself in 60 seconds</h2>
+<ol>
+<li>Click <strong>High-risk shipment</strong> above — count the mismatches the agents catch, each with both values and the fix.</li>
+<li>Open <a href="./agents.html">Agents</a> — that page is rendered live from the same public manifest any other site reads.</li>
+<li>Open <a href="./partner.html">Cross-site call</a> — consent, discover the agents from the manifest, and call the Cross-checker as another website would.</li>
+<li>Bring an Otari (or any OpenAI-compatible) key below and ask the front agent to check the sample — watch it delegate to specialist agents and grounded site actions.</li>
+</ol></section>
 </main><footer>ExportDoc Copilot · Founded by Mohammed Saque N · Shadow pre-check only — nothing here files with customs or is legal/customs advice.<br>
 <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./exportdoc_copilot.network.json">exportdoc_copilot.network.json</a><br>© 2026 Mohammed Saque N</footer>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">Confirm this action?</h2><p id="confirm-text"></p>
@@ -37,17 +63,40 @@
 <script src="./assets/core.js"></script><script src="./assets/site-actions.js"></script><script src="./runtime/runtime.js"></script>
 <script>
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function renderRun(r){
+function renderRun(r,title){
   var rows=r.cross_check.mismatches.map(function(m){return '<tr><td>'+esc(m.field)+'</td><td>'+esc(m.invoice_value)+'</td><td>'+esc(m.packing_list_value)+'</td><td class="sev-'+esc(m.severity)+'">'+esc(m.severity)+'</td><td>'+esc(m.fix)+'</td></tr>'}).join('');
-  return '<p class="trace">'+r.trace.map(function(t){return esc(t.agent)+' → '+esc(t.action)+': '+esc(t.detail)}).join('<br>')+'</p>'
-   +'<p class="verdict '+(r.verdict==='fix_before_filing'?'bad':'ok')+'">Verdict: '+esc(r.verdict.replace(/_/g,' '))+'</p><p>'+esc(r.compliance.summary)+'</p>'
-   +(rows?'<table><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Severity</th><th>Fix</th></tr>'+rows+'</table>':'<p>No mismatches.</p>');
+  var high=r.cross_check.mismatches.filter(function(m){return m.severity==='high'}).length;
+  var cls=r.verdict==='fix_before_filing'?'bad':(r.verdict==='review_warnings'?'warn':'ok');
+  return (title?'<h3>'+esc(title)+'</h3>':'')
+   +'<div class="kpis"><div class="kpi"><b>'+r.cross_check.checked_fields+'</b><span>fields compared</span></div>'
+   +'<div class="kpi"><b>'+r.cross_check.mismatches.length+'</b><span>mismatches caught</span></div>'
+   +'<div class="kpi"><b>'+high+'</b><span>high severity</span></div>'
+   +'<div class="kpi"><b>3</b><span>agents ran on-device</span></div></div>'
+   +'<p class="trace">'+r.trace.map(function(t){return esc(t.agent)+' → '+esc(t.action)+': '+esc(t.detail)}).join('<br>')+'</p>'
+   +'<p class="verdict '+cls+'">Verdict: '+esc(r.verdict.replace(/_/g,' '))+'</p><p>'+esc(r.compliance.summary)+'</p>'
+   +(rows?'<div class="tablewrap"><table><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Severity</th><th>Fix</th></tr>'+rows+'</table></div>':'<p><strong>No mismatches — the documents agree.</strong></p>');
 }
-document.getElementById('run-sample').onclick=function(){
-  var r=ExportDocRuntime.runDeterministic();
-  document.getElementById('sample-out').innerHTML=renderRun(r);
-  document.getElementById('sample-result').hidden=false;
-};
+function showRun(docs,title){
+  var r=ExportDocRuntime.runDeterministic(docs);
+  document.getElementById('sample-out').innerHTML=renderRun(r,title);
+  var box=document.getElementById('sample-result');box.hidden=false;box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.getElementById('run-sample').onclick=function(){showRun(ExportDocCore.SAMPLE,'Everyday mismatch — demo result');};
+var tags={clean:'tag-clean',mismatch:'tag-mismatch',high_risk:'tag-high'};
+document.getElementById('scenarios').innerHTML=ExportDocCore.SCENARIOS.map(function(sc){
+  return '<button class="scenario" data-scenario="'+esc(sc.id)+'"><span class="tag '+tags[sc.id]+'">'+esc(sc.id.replace('_',' '))+'</span><strong>'+esc(sc.title)+'</strong><span>'+esc(sc.blurb)+' Click to run.</span></button>';
+}).join('');
+Array.prototype.forEach.call(document.querySelectorAll('[data-scenario]'),function(btn){
+  btn.onclick=function(){
+    var sc=ExportDocCore.SCENARIOS.filter(function(x){return x.id===btn.getAttribute('data-scenario')})[0];
+    showRun(sc.documents,sc.title+' — demo result');
+  };
+});
+var wanted=new URLSearchParams(location.search).get('scenario');
+if(wanted){var sc0=ExportDocCore.SCENARIOS.filter(function(x){return x.id===wanted})[0];
+  if(sc0){var r0=ExportDocRuntime.runDeterministic(sc0.documents);
+    document.getElementById('sample-out').innerHTML=renderRun(r0,sc0.title+' — demo result');
+    document.getElementById('sample-result').hidden=false;}}
 var s=ExportDocRuntime.settings();
 document.getElementById('byok-base').value=s.base_url;document.getElementById('byok-model').value=s.model;
 if(s.api_key)document.getElementById('byok-status').textContent='A key is saved in this browser.';

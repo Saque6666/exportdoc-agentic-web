@@ -79,5 +79,20 @@ t('founder credit', index.includes('Founded by Mohammed Saque N'));
 t('no local framing', !/Ambur|Tamil Nadu/i.test(index));
 t('partner page consent + manifest fetch', readFileSync(root + 'partner.html', 'utf8').includes('I agree') );
 
+// Demo scenarios (clean / mismatch / high-risk)
+t('three scenarios published', Array.isArray(core.SCENARIOS) && core.SCENARIOS.length === 3);
+t('scenario ids', core.SCENARIOS.map(x => x.id).join(',') === 'clean,mismatch,high_risk');
+t('clean scenario verdict ready', core.runNetwork(core.SCENARIOS[0].documents).verdict === 'ready_for_broker_review');
+t('mismatch scenario 3 mismatches', core.runNetwork(core.SCENARIOS[1].documents).cross_check.mismatches.length === 3);
+const hr = core.runNetwork(core.SCENARIOS[2].documents);
+t('high-risk verdict fix_before_filing', hr.verdict === 'fix_before_filing');
+t('high-risk catches currency+origin+missing line', ['currency','country_of_origin','line_presence'].every(f => hr.cross_check.mismatches.some(m => m.field === f)));
+t('high-risk catches bad HS format', hr.compliance.findings.some(f => f.rule === 'hs_code_format'));
+t('homepage scenario demo wired', index.includes('data-scenario') && index.includes('SCENARIOS'));
+t('homepage honest impact framing', index.includes('We claim no users'));
+t('check page scenarios wired', readFileSync(root + 'check.html', 'utf8').includes('data-scenario'));
+
+t('agents page filters toolbox entries', readFileSync(root + 'agents.html', 'utf8').includes('!a.toolbox'));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

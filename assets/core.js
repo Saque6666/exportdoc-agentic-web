@@ -159,8 +159,41 @@
     return { trace: trace, extraction: extraction, cross_check: cross, compliance: compliance, verdict: compliance.verdict };
   }
 
+  /* Three labelled demo scenarios (fictional data, for judges/visitors).
+     clean: documents agree. mismatch: SAMPLE (3 mismatches).
+     high_risk: currency + origin + missing line + bad HS format + totals. */
+  var HIGH_RISK_SAMPLE = {
+    invoice: {
+      document_type: 'commercial_invoice', invoice_number: 'INV-2027-0117',
+      exporter: 'Example Electronics Ltd', buyer: 'Harbour Retail Group LLC',
+      currency: 'USD', incoterm: 'CIF', country_of_origin: 'IN',
+      lines: [
+        { sku: 'LED-DRIVER-40W', description: 'LED driver modules, 40W', hs_code: '850440', quantity: 2000, unit: 'pcs', unit_price: 4.2, line_total: 8400 },
+        { sku: 'USB-CABLE-1M', description: 'USB-C charging cables, 1m', hs_code: '854442', quantity: 5000, unit: 'pcs', unit_price: 1.1, line_total: 5500 },
+        { sku: 'CASE-ALU-01', description: 'Aluminium equipment cases', hs_code: '761699', quantity: 300, unit: 'pcs', unit_price: 18, line_total: 5400 }
+      ],
+      total_value: 19300
+    },
+    packing_list: {
+      document_type: 'packing_list', invoice_number: 'INV-2027-0117',
+      currency: 'EUR', incoterm: 'FOB', country_of_origin: 'CN',
+      lines: [
+        { sku: 'LED-DRIVER-40W', description: 'LED driver modules, 40W', hs_code: '85044', quantity: 2000, unit: 'pcs', gross_weight_kg: 420 },
+        { sku: 'USB-CABLE-1M', description: 'USB-C charging cables, 1m', hs_code: '854442', quantity: 4500, unit: 'pcs', gross_weight_kg: 310 }
+      ],
+      total_value: 17100, total_cartons: 210
+    }
+  };
+
+  var SCENARIOS = [
+    { id: 'clean', title: 'Clean shipment', blurb: 'Invoice and packing list agree — the verdict a broker wants to see.', documents: CLEAN_SAMPLE },
+    { id: 'mismatch', title: 'Everyday mismatch', blurb: 'A transposed HS code, 20 missing cartons and a total that no longer adds up.', documents: SAMPLE },
+    { id: 'high_risk', title: 'High-risk shipment', blurb: 'Wrong currency and origin, a missing product line and a malformed HS code.', documents: HIGH_RISK_SAMPLE }
+  ];
+
   return {
-    SAMPLE: SAMPLE, CLEAN_SAMPLE: CLEAN_SAMPLE, INCOTERMS: INCOTERMS,
+    SAMPLE: SAMPLE, CLEAN_SAMPLE: CLEAN_SAMPLE, HIGH_RISK_SAMPLE: HIGH_RISK_SAMPLE,
+    SCENARIOS: SCENARIOS, INCOTERMS: INCOTERMS,
     extractDocuments: extractDocuments, crossCheckDocuments: crossCheckDocuments,
     complianceReview: complianceReview, runNetwork: runNetwork
   };

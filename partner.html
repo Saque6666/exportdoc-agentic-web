@@ -35,8 +35,8 @@ document.getElementById('peer-call').onclick=function(){
     var result=ExportDocCore.crossCheckDocuments(ExportDocCore.SAMPLE);
     out.innerHTML='<p>Discovered agents on the partner site: <strong>'+names.map(esc).join(', ')+'</strong> (front agent: '+esc(r.entry.front_man)+').</p>'
      +'<p>Cross-checker result on the sample documents, run in this browser: <strong>'+result.checked_fields+' fields compared, '+result.mismatches.length+' mismatch(es)</strong>.</p>'
-     +'<table><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Severity</th></tr>'
-     +result.mismatches.map(function(m){return '<tr><td>'+esc(m.field)+'</td><td>'+esc(m.invoice_value)+'</td><td>'+esc(m.packing_list_value)+'</td><td class="sev-'+esc(m.severity)+'">'+esc(m.severity)+'</td></tr>'}).join('')+'</table>'
+     +'<div class="tablewrap"><table><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Severity</th></tr>'
+     +result.mismatches.map(function(m){return '<tr><td>'+esc(m.field)+'</td><td>'+esc(m.invoice_value)+'</td><td>'+esc(m.packing_list_value)+'</td><td class="sev-'+esc(m.severity)+'">'+esc(m.severity)+'</td></tr>'}).join('')+'</table></div>'
      +'<p class="small">The forwarder can now refuse or query this shipment before accepting it — no account, no API key exchange, no server on either side.</p>';
   }).catch(function(e){out.innerHTML='<p class="verdict bad">'+esc(e.message)+'</p><p class="small">A cross-origin call needs the partner files served over HTTPS with CORS enabled (see vercel.json in the repo).</p>'});
 };

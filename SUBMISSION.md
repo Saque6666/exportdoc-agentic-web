@@ -17,7 +17,10 @@ and packing list disagree: a transposed HS code, a quantity edited in one
 document only, a total that no longer adds up. Customs finds it first, and the
 exporter pays for the delay, re-inspection or wrong duty.
 
-**What we built.** ExportDoc Copilot as an open agentic website. Its agent
+**What we built.** ExportDoc Copilot as an open agentic website — try it in
+60 seconds, no key and no account: three one-click demo shipments (clean,
+everyday mismatch, high-risk) on the homepage run the full agent network in
+your browser and show every mismatch with both values and the fix. Its agent
 network is published as data — `agent-manifest.json` plus
 `exportdoc_copilot.network.json` — and runs in the visitor's browser on the
 visitor's own LLM key (default router: Mozilla Otari). Three specialist agents
@@ -65,8 +68,9 @@ default). Founded by Mohammed Saque N.
   `/exportdoc_copilot.network.json` and `/links.json` verified 200 with
   `Access-Control-Allow-Origin: *`; keep live until ≥ 18 Jan 2027 5pm PT)
 - Video: _<public YouTube URL, <2 min>_
-- Screenshots: home sample result, Check page mismatches table, Agents page,
-  partner cross-site result, AI model settings.
+- Screenshots: ready in `screenshots/` in the repo (01-home,
+  02-high-risk-result, 03-clean-result, 04-agents, 05-check, 06-partner) —
+  upload these to Devpost; retake only if the design changes again.
 - Optional community contribution: the original dependency-free browser
   runtime + deterministic core, link the public repo.
 
@@ -78,10 +82,11 @@ no third-party trademarks/music. Record screen + face cam, ~1:45 target.
 - **0:00–0:15 (face):** "I'm Mohammed Saque N. Exporters lose days when their
   invoice and packing list disagree and customs finds it first. I turned my
   ExportDoc Copilot into an open agentic website that catches it before."
-- **0:15–0:40 (browser, home):** Click "Run the sample check". "Three agents —
-  Extractor, Cross-checker, Compliance — just ran in my browser. They caught a
-  wrong HS code, a quantity mismatch and a total that doesn't match, each with
-  the fix in plain English."
+- **0:15–0:40 (browser, home):** Click "High-risk shipment". "Three agents —
+  Extractor, Cross-checker, Compliance — just ran in my browser, no key, no
+  account. They caught the wrong currency and origin, a missing product line
+  and a malformed HS code — each with both values and the fix in plain
+  English. The clean shipment passes just as fast."
 - **0:40–1:05 (browser, Agents page + manifest):** "The network is published
   as JSON — manifest, agents, capabilities — and runs on the visitor's own
   LLM key. Here's the chat using my Otari key, delegating to the Cross-checker
@@ -117,6 +122,16 @@ no third-party trademarks/music. Record screen + face cam, ~1:45 target.
    skipped. Re-run the full check (with an Otari key) from a normal
    machine before submitting to confirm the page check PASS.
 5. **Record + upload the <2-min video** (script above; Ace appears/narrates).
-6. **Screenshots** of the live site.
+6. ~~Screenshots~~ — done 24 Dec 2026, in `screenshots/` (6 PNGs, taken from the upgraded design; includes high-risk and clean demo results).
 7. **Final submission approval** on Devpost before 11 Jan 2027 21:30 IST —
    nothing is submitted without Ace's approval.
+
+## Upgrade 24 Dec 2026 (Stage Two polish)
+Ace approved editing/running/pushing/redeploying after the execution-risk
+flag. Changes: professional redesign (hero, trust strip, agent-network flow
+visualisation, KPI result tiles), three one-click demo scenarios
+(clean / mismatch / high-risk, fictional labelled data, deep-linkable via
+`?scenario=`), honest impact section (no invented users/metrics), 60-second
+judge verification path, Agents-page toolbox-filter bug fix found via
+screenshot QA, Devpost screenshots in `screenshots/`. Tests 58/58.
+Conformance files (manifest/network/links/CORS) untouched.

@@ -5,6 +5,13 @@
 <nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
 <h1>The published agent network</h1>
 <p>This page reads the same public files any other agentic website reads: <a href="./agent-manifest.json"><code>agent-manifest.json</code></a> and the network it points to. Nothing here is hard-coded.</p>
+<section class="card"><h2>Network at a glance</h2>
+<div class="flow" aria-label="Agent network diagram">
+<div class="node"><b>exportdoc_front</b><small>Front agent · routes &amp; delegates</small></div><span class="arrow">→</span>
+<div class="node"><b>extractor</b><small>website_extract_documents</small></div><span class="arrow">→</span>
+<div class="node"><b>cross_checker</b><small>website_cross_check_documents</small></div><span class="arrow">→</span>
+<div class="node"><b>compliance</b><small>website_compliance_review</small></div></div>
+<p class="small">Grounded site actions are declared as <code>website_*</code> toolbox entries in the network JSON. Marking a shipment ready (<code>website_mark_ready_for_filing</code>) is marked irreversible — the runtime asks the visitor to confirm before it runs.</p></section>
 <section class="card" id="agents-out"><p>Loading manifest…</p></section>
 <section class="card"><h2>How another site calls us</h2>
 <p>A partner site lists this network URL — <code>&lt;this-site&gt;/exportdoc_copilot</code> — in its agent's <code>tools</code>, adds this origin to its <code>allowed_peers</code>, and asks its visitor for consent. Our agents then run in that visitor's browser, on that visitor's key; the key never reaches us. Try it on the <a href="./partner.html">cross-site call page</a>.</p></section>
@@ -17,6 +24,6 @@
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 ExportDocRuntime.load('./').then(function(r){
   document.getElementById('agents-out').innerHTML='<h2>'+esc(r.entry.name)+' · front agent: '+esc(r.entry.front_man)+'</h2><p>'+esc(r.network.metadata.description)+'</p>'
-  +r.network.tools.map(function(a){return '<h3>'+esc(a.name)+'</h3><p>'+esc(a.function.description)+'</p><p class="small">Can call: '+(a.tools||[]).map(esc).join(', ')+'</p>'}).join('');
+  +r.network.tools.filter(function(a){return !a.toolbox}).map(function(a){return '<h3>'+esc(a.name)+'</h3><p>'+esc(a.function.description)+'</p><p class="small">Can call: '+(a.tools||[]).map(esc).join(', ')+'</p>'}).join('');
 }).catch(function(e){document.getElementById('agents-out').innerHTML='<p class="verdict bad">'+esc(e.message)+'</p>'});
 </script></body></html>

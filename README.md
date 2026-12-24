@@ -28,8 +28,12 @@ Structured input only; no OCR/PDF reading, no accounts/sync (stated honestly).
 
 ```sh
 python3 -m http.server 8080   # then open http://127.0.0.1:8080/
-node tests/run-tests.mjs      # 46 tests
+node tests/run-tests.mjs      # 58 tests
 ```
+
+Three one-click demo shipments (clean / everyday mismatch / high-risk,
+fictional data) run the full network with no key — deep-linkable, e.g.
+`index.html?scenario=high_risk`. Devpost screenshots live in `screenshots/`.
 
 The sample check and Check page need no key. Chat needs your own key
 (default router Mozilla Otari, model `alibaba/qwen3.8-flash`); it stays in
