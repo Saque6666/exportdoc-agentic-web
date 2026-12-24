@@ -24,7 +24,7 @@ Structured input only; no OCR/PDF reading, no accounts/sync (stated honestly).
 | `assets/site-actions.js` | Grounded site actions with effect marks (read ×3, irreversible ×1) |
 | `index/check/agents/partner/settings/about/privacy/terms.html` | Multi-page interface; `partner.html` is the cross-site caller demo |
 | `vercel.json` | CORS `Access-Control-Allow-Origin: *` on the three public agent files |
-| `tests/run-tests.mjs` | Node tests (manifest, network, logic, runtime, pages, parser, rules, history, report) — 95 tests |
+| `tests/run-tests.mjs` | Node tests (manifest, network, logic, runtime, pages, parser, rules, history, report) — 96 tests |
 
 Upload your own invoice and packing list on the Check page (.txt, .md,
 .csv, .json or pasted text): the Extractor parses the fields with the source
@@ -37,7 +37,7 @@ currency, strictness, BYOK key) persist in the browser.
 
 ```sh
 python3 -m http.server 8080   # then open http://127.0.0.1:8080/
-node tests/run-tests.mjs      # 95 tests
+node tests/run-tests.mjs      # 96 tests
 ```
 
 Three one-click demo shipments (clean / everyday mismatch / high-risk,

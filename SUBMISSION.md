@@ -190,3 +190,20 @@ but it won't confirm a real model accepts the page's requests). Tests
 58/58; live pages/JSON verified 200 with CORS `*`. Still to do before
 submitting: full page check with an Otari key from a normal (non-root)
 machine to confirm page-check PASS.
+
+## Footer credit fix + redeploy 24 Dec 2026 (SAQUE only)
+Standing order applied: every "Founded by Mohammed Saque N" / "© 2026
+Mohammed Saque N" in the shipped app now credits just SAQUE — footers on all
+8 pages ("ExportDoc Copilot · SAQUE · …", "© 2026 SAQUE"), about page
+("Built by SAQUE."), terms body, and the printable report footer. Test
+updated + a sweep test added (no full-name founder credit in any shipped
+page/report): **tests 96/96 green**. Commit 3f6618b, pushed to
+`Saque6666/exportdoc-agentic-web` main. Redeployed to production
+(dpl_AS1dLTa9r4npeMGrsQ3EuhqTFivw): live homepage footer verified "· SAQUE ·",
+0 full-name hits, all 12 routes 200, CORS `*` on the three agent JSON files,
+and the live conformance files are byte-identical to local (SHA1 match) —
+conformance JSON, runtime and CORS untouched. Video script keeps Ace
+introducing himself on camera (entrant must explain). Screenshots in
+`screenshots/` do not show the footer (checked 01, 02, 05), so no retakes
+needed; note they are Devpost upload assets in the repo and are not served
+by the live site (404, same as before this change).
