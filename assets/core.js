@@ -58,6 +58,10 @@
         incoterm: String(doc.incoterm || '').toUpperCase(),
         country_of_origin: String(doc.country_of_origin || '').toUpperCase(),
         total_value: num(doc.total_value),
+        exporter: String(doc.exporter || ''), buyer: String(doc.buyer || ''),
+        date: String(doc.date || ''),
+        _evidence: doc._evidence || {},
+        _line_evidence: doc._line_evidence || {},
         lines: lines.map(function (l) {
           return {
             sku: String(l.sku || ''), description: String(l.description || ''),
@@ -77,9 +81,11 @@
     if (!ex.ok) return { ok: false, errors: ex.errors, mismatches: [], checked_fields: 0 };
     var inv = ex.documents.invoice, pack = ex.documents.packing_list;
     var mismatches = [], checked = 0;
+    function ev(doc, field) { return (doc._evidence && doc._evidence[field]) || ''; }
     function cmp(field, a, b, severity, hint) {
       checked++;
-      if (String(a) !== String(b)) mismatches.push({ field: field, invoice_value: a, packing_list_value: b, severity: severity, fix: hint });
+      if (String(a) !== String(b)) mismatches.push({ field: field, invoice_value: a, packing_list_value: b, severity: severity, fix: hint,
+        invoice_evidence: ev(inv, field), packing_list_evidence: ev(pack, field) });
     }
     cmp('invoice_number', inv.invoice_number, pack.invoice_number, 'high', 'Make both documents reference the same invoice number.');
     cmp('currency', inv.currency, pack.currency, 'high', 'Use one currency on both documents.');
@@ -88,7 +94,8 @@
     if (inv.total_value != null && pack.total_value != null) {
       checked++;
       if (money(inv.total_value) !== money(pack.total_value)) {
-        mismatches.push({ field: 'total_value', invoice_value: inv.total_value, packing_list_value: pack.total_value, severity: 'high', fix: 'Reconcile the declared total value before filing.' });
+        mismatches.push({ field: 'total_value', invoice_value: inv.total_value, packing_list_value: pack.total_value, severity: 'high', fix: 'Reconcile the declared total value before filing.',
+          invoice_evidence: ev(inv, 'total_value'), packing_list_evidence: ev(pack, 'total_value') });
       }
     }
     var packBySku = {};
@@ -96,14 +103,22 @@
     inv.lines.forEach(function (l) {
       var p = packBySku[l.sku];
       checked++;
-      if (!p) { mismatches.push({ field: 'line_presence', sku: l.sku, invoice_value: 'present', packing_list_value: 'missing', severity: 'high', fix: 'Add ' + l.sku + ' to the packing list or remove it from the invoice.' }); return; }
+      if (!p) { mismatches.push({ field: 'line_presence', sku: l.sku, invoice_value: 'present', packing_list_value: 'missing', severity: 'high', fix: 'Add ' + l.sku + ' to the packing list or remove it from the invoice.', invoice_evidence: (inv._line_evidence && inv._line_evidence[l.sku]) || '', packing_list_evidence: '' }); return; }
       cmp('hs_code:' + l.sku, l.hs_code, p.hs_code, 'high', 'Use the same HS code for ' + l.sku + ' on both documents; a wrong HS code can mean wrong duty or a held shipment.');
       cmp('quantity:' + l.sku, l.quantity, p.quantity, 'high', 'Align the shipped quantity of ' + l.sku + ' with the invoiced quantity.');
       cmp('unit:' + l.sku, l.unit, p.unit, 'medium', 'Use the same unit for ' + l.sku + ' on both documents.');
+      /* Attach the parsed source line for each line-level mismatch. */
+      mismatches.forEach(function (mm) {
+        if (mm.field === 'hs_code:' + l.sku || mm.field === 'quantity:' + l.sku || mm.field === 'unit:' + l.sku) {
+          mm.invoice_evidence = (inv._line_evidence && inv._line_evidence[l.sku]) || mm.invoice_evidence || '';
+          mm.packing_list_evidence = (pack._line_evidence && pack._line_evidence[l.sku]) || mm.packing_list_evidence || '';
+        }
+      });
       if (l.unit_price != null && l.quantity != null && l.line_total != null) {
         checked++;
         if (money(l.unit_price * l.quantity) !== money(l.line_total)) {
-          mismatches.push({ field: 'line_total:' + l.sku, invoice_value: l.line_total, packing_list_value: money(l.unit_price * l.quantity), severity: 'medium', fix: 'Line total should equal quantity x unit price for ' + l.sku + '.' });
+          mismatches.push({ field: 'line_total:' + l.sku, invoice_value: l.line_total, packing_list_value: money(l.unit_price * l.quantity), severity: 'medium', fix: 'Line total should equal quantity x unit price for ' + l.sku + '.',
+            invoice_evidence: (inv._line_evidence && inv._line_evidence[l.sku]) || '', packing_list_evidence: (pack._line_evidence && pack._line_evidence[l.sku]) || '' });
         }
       }
     });
@@ -111,27 +126,46 @@
     inv.lines.forEach(function (l) { invSkus[l.sku] = true; });
     pack.lines.forEach(function (l) {
       checked++;
-      if (!invSkus[l.sku]) mismatches.push({ field: 'line_presence', sku: l.sku, invoice_value: 'missing', packing_list_value: 'present', severity: 'high', fix: 'Add ' + l.sku + ' to the invoice or remove it from the packing list.' });
+      if (!invSkus[l.sku]) mismatches.push({ field: 'line_presence', sku: l.sku, invoice_value: 'missing', packing_list_value: 'present', severity: 'high', fix: 'Add ' + l.sku + ' to the invoice or remove it from the packing list.', invoice_evidence: '', packing_list_evidence: (pack._line_evidence && pack._line_evidence[l.sku]) || '' });
     });
     return { ok: true, mismatches: mismatches, checked_fields: checked, consistent: mismatches.length === 0 };
   }
 
   var INCOTERMS = ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP'];
 
-  /* Compliance agent capability: format/plausibility rules, plain English. */
-  function complianceReview(input) {
+  /* Compliance agent capability: format/plausibility rules, plain English.
+     opts.strict adds missing-field rules a broker would still want checked.
+     Every finding carries the quoted source line (evidence) when the
+     documents were parsed from text, so the verdict is auditable. */
+  function complianceReview(input, opts) {
+    opts = opts || {};
     var ex = extractDocuments(input);
     var findings = [];
     if (!ex.ok) return { ok: false, errors: ex.errors, findings: findings, verdict: 'cannot_review' };
+    function fev(doc, field) { return (doc._evidence && doc._evidence[field]) || ''; }
     ['invoice', 'packing_list'].forEach(function (kind) {
       var doc = ex.documents[kind];
-      if (!/^[A-Z]{3}$/.test(doc.currency)) findings.push({ rule: 'currency_format', document: kind, severity: 'medium', message: kind + ' currency should be a 3-letter code such as USD or EUR.' });
-      if (INCOTERMS.indexOf(doc.incoterm) === -1) findings.push({ rule: 'incoterm_known', document: kind, severity: 'medium', message: kind + ' Incoterm "' + doc.incoterm + '" is not a recognised Incoterm 2020 term.' });
-      if (!/^[A-Z]{2}$/.test(doc.country_of_origin)) findings.push({ rule: 'origin_format', document: kind, severity: 'medium', message: kind + ' country of origin should be a 2-letter code such as IN or DE.' });
+      if (!/^[A-Z]{3}$/.test(doc.currency)) findings.push({ rule: 'currency_format', document: kind, severity: 'medium', message: kind + ' currency should be a 3-letter code such as USD or EUR.', evidence: fev(doc, 'currency') });
+      if (INCOTERMS.indexOf(doc.incoterm) === -1) findings.push({ rule: 'incoterm_known', document: kind, severity: 'medium', message: kind + ' Incoterm "' + doc.incoterm + '" is not a recognised Incoterm 2020 term.', evidence: fev(doc, 'incoterm') });
+      if (!/^[A-Z]{2}$/.test(doc.country_of_origin)) findings.push({ rule: 'origin_format', document: kind, severity: 'medium', message: kind + ' country of origin should be a 2-letter code such as IN or DE.', evidence: fev(doc, 'country_of_origin') });
+      if (!doc.invoice_number) findings.push({ rule: 'invoice_number_present', document: kind, severity: opts.strict ? 'high' : 'medium', message: kind + ' has no invoice number; both documents must reference the same one.', evidence: '' });
+      if (doc.total_value == null) findings.push({ rule: 'total_value_present', document: kind, severity: 'medium', message: kind + ' states no total value.', evidence: '' });
+      if (opts.strict && kind === 'invoice' && !doc.exporter) findings.push({ rule: 'exporter_present', document: kind, severity: 'medium', message: 'Invoice names no exporter/seller.', evidence: '' });
+      if (opts.strict && kind === 'invoice' && !doc.buyer) findings.push({ rule: 'buyer_present', document: kind, severity: 'medium', message: 'Invoice names no buyer/consignee.', evidence: '' });
+      if (opts.strict && kind === 'invoice' && !doc.date) findings.push({ rule: 'date_present', document: kind, severity: 'medium', message: 'Invoice states no date.', evidence: '' });
+      /* Declared total must equal the sum of line totals. */
+      var lineSum = 0, allTotals = doc.lines.length > 0;
+      doc.lines.forEach(function (l) { if (l.line_total != null) lineSum += l.line_total; else allTotals = false; });
+      if (doc.total_value != null && allTotals && money(lineSum) !== money(doc.total_value)) {
+        findings.push({ rule: 'total_arithmetic', document: kind, severity: 'high',
+          message: kind + ' total value (' + doc.total_value + ') does not equal the sum of its line totals (' + money(lineSum) + ').',
+          evidence: fev(doc, 'total_value') });
+      }
       doc.lines.forEach(function (l) {
-        if (!/^[0-9]{6}([0-9]{2})?$/.test(l.hs_code)) findings.push({ rule: 'hs_code_format', document: kind, sku: l.sku, severity: 'high', message: 'HS code for ' + l.sku + ' on the ' + kind + ' should be 6 digits (or 8 with national extension); got "' + l.hs_code + '".' });
-        if (!(l.quantity > 0)) findings.push({ rule: 'quantity_positive', document: kind, sku: l.sku, severity: 'high', message: 'Quantity for ' + l.sku + ' on the ' + kind + ' must be greater than zero.' });
-        if (!l.description) findings.push({ rule: 'description_present', document: kind, sku: l.sku, severity: 'medium', message: 'Add a plain description for ' + l.sku + ' on the ' + kind + '.' });
+        var lev = (doc._line_evidence && doc._line_evidence[l.sku]) || '';
+        if (!/^[0-9]{6}([0-9]{2})?$/.test(l.hs_code)) findings.push({ rule: 'hs_code_format', document: kind, sku: l.sku, severity: 'high', message: 'HS code for ' + l.sku + ' on the ' + kind + ' should be 6 digits (or 8 with national extension); got "' + l.hs_code + '".', evidence: lev });
+        if (!(l.quantity > 0)) findings.push({ rule: 'quantity_positive', document: kind, sku: l.sku, severity: 'high', message: 'Quantity for ' + l.sku + ' on the ' + kind + ' must be greater than zero.', evidence: lev });
+        if (!l.description) findings.push({ rule: 'description_present', document: kind, sku: l.sku, severity: 'medium', message: 'Add a plain description for ' + l.sku + ' on the ' + kind + '.', evidence: lev });
       });
     });
     var cross = crossCheckDocuments(input);
@@ -146,15 +180,181 @@
     };
   }
 
+  /* ------------------------------------------------------------------
+     Text/CSV/JSON document parsing (Extractor, real input path).
+     Accepts .txt/.csv/.json/.md text and pasted text. PDF/DOCX are NOT
+     parsed: there is no OCR or binary document reader in this build, and
+     parseUploaded() says so plainly instead of faking it.
+     Every extracted field carries the source line it came from as quoted
+     evidence, so findings can show their evidence. Returns
+     { ok, doc, evidence, notes, unparsed_lines }. */
+  var COUNTRY_NAMES = {
+    india: 'IN', china: 'CN', germany: 'DE', 'united states': 'US', usa: 'US',
+    vietnam: 'VN', bangladesh: 'BD', 'sri lanka': 'LK', pakistan: 'PK',
+    thailand: 'TH', indonesia: 'ID', malaysia: 'MY', singapore: 'SG',
+    japan: 'JP', 'south korea': 'KR', korea: 'KR', turkey: 'TR', brazil: 'BR',
+    mexico: 'MX', canada: 'CA', 'united kingdom': 'GB', uk: 'GB', france: 'FR',
+    italy: 'IT', netherlands: 'NL', spain: 'ES', poland: 'PL', kenya: 'KE',
+    nigeria: 'NG', egypt: 'EG', 'united arab emirates': 'AE', uae: 'AE',
+    australia: 'AU', 'new zealand': 'NZ', nepal: 'NP', cambodia: 'KH'
+  };
+
+  function toNum(s) { if (s == null) return null; var n = Number(String(s).replace(/,/g, '')); return Number.isFinite(n) ? n : null; }
+
+  function parseTextDocument(text, kind, opts) {
+    opts = opts || {};
+    var evidence = {}, notes = [], unparsed = [];
+    var doc = { document_type: kind, invoice_number: '', exporter: '', buyer: '', date: '',
+      currency: '', incoterm: '', country_of_origin: '', total_value: null, lines: [] };
+    function set(field, value, quote) {
+      if (value == null || value === '') return;
+      if (doc[field] === '' || doc[field] == null) { doc[field] = value; evidence[field] = quote; }
+    }
+    var raw = String(text == null ? '' : text);
+    var trimmed = raw.trim();
+    if (!trimmed) return { ok: false, error: 'Empty document text.', doc: doc, evidence: evidence, notes: notes, unparsed_lines: [] };
+
+    /* JSON input: structured data, normalised through the same path. */
+    if (trimmed.charAt(0) === '{') {
+      var parsed;
+      try { parsed = JSON.parse(trimmed); } catch (e) { return { ok: false, error: 'Invalid JSON: ' + e.message, doc: doc, evidence: evidence, notes: notes, unparsed_lines: [] }; }
+      var src = parsed;
+      if (parsed.invoice || parsed.packing_list) src = parsed[kind] || {};
+      if (!src || typeof src !== 'object') return { ok: false, error: 'JSON has no "' + kind + '" document.', doc: doc, evidence: evidence, notes: notes, unparsed_lines: [] };
+      var ex = extractDocuments({ invoice: kind === 'invoice' ? src : { lines: [] }, packing_list: kind === 'packing_list' ? src : { lines: [] } });
+      var norm = ex.documents[kind];
+      ['invoice_number', 'exporter', 'buyer', 'date', 'currency', 'incoterm', 'country_of_origin', 'total_value'].forEach(function (f) {
+        if (norm[f] != null && norm[f] !== '') { doc[f] = norm[f]; evidence[f] = 'JSON field "' + f + '": ' + JSON.stringify(norm[f]); }
+      });
+      doc.lines = norm.lines.map(function (l) {
+        return { sku: l.sku, description: l.description, hs_code: l.hs_code, quantity: l.quantity,
+          unit: l.unit, unit_price: l.unit_price, line_total: l.line_total, gross_weight_kg: l.gross_weight_kg,
+          _evidence: 'JSON line for SKU ' + (l.sku || '(no SKU)') };
+      });
+      if (!doc.lines.length) return { ok: false, error: 'JSON document has no lines.', doc: doc, evidence: evidence, notes: notes, unparsed_lines: [] };
+      doc._evidence = evidence;
+      return { ok: true, doc: doc, evidence: evidence, notes: notes, unparsed_lines: [] };
+    }
+
+    var lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l.length > 0; });
+
+    /* CSV input: header row + data rows. */
+    var headerIdx = -1, headerCols = [];
+    lines.forEach(function (l, i) {
+      if (headerIdx !== -1) return;
+      var cols = l.split(',').map(function (c) { return c.trim().toLowerCase(); });
+      var known = cols.filter(function (c) { return ['sku', 'item', 'code', 'description', 'desc', 'hs', 'hs_code', 'hs code', 'quantity', 'qty', 'unit', 'price', 'unit_price', 'unit price', 'total', 'line_total', 'line total', 'weight', 'gross_weight_kg', 'gross weight'].indexOf(c) !== -1; }).length;
+      if (cols.length >= 3 && known >= 3) { headerIdx = i; headerCols = cols; }
+    });
+    function colIndex(names) { for (var i = 0; i < names.length; i++) { var j = headerCols.indexOf(names[i]); if (j !== -1) return j; } return -1; }
+    if (headerIdx !== -1) {
+      var ci = { sku: colIndex(['sku', 'item', 'code']), desc: colIndex(['description', 'desc']), hs: colIndex(['hs', 'hs_code', 'hs code']),
+        qty: colIndex(['quantity', 'qty']), unit: colIndex(['unit']), price: colIndex(['price', 'unit_price', 'unit price']),
+        total: colIndex(['total', 'line_total', 'line total']), weight: colIndex(['weight', 'gross_weight_kg', 'gross weight']) };
+      lines.forEach(function (l, i) {
+        if (i === headerIdx) return;
+        var cells = l.split(',').map(function (c) { return c.trim(); });
+        if (cells.length < 3) return;
+        var line = { sku: ci.sku !== -1 ? cells[ci.sku] || '' : '', description: ci.desc !== -1 ? cells[ci.desc] || '' : '',
+          hs_code: ci.hs !== -1 ? normHs(cells[ci.hs]) : '', quantity: ci.qty !== -1 ? toNum(cells[ci.qty]) : null,
+          unit: ci.unit !== -1 ? cells[ci.unit] || '' : '', unit_price: ci.price !== -1 ? toNum(cells[ci.price]) : null,
+          line_total: ci.total !== -1 ? toNum(cells[ci.total]) : null,
+          gross_weight_kg: ci.weight !== -1 ? toNum(cells[ci.weight]) : null, _evidence: l };
+        if (line.quantity != null && line.unit_price != null && line.line_total == null) line.line_total = money(line.quantity * line.unit_price);
+        if (line.sku || line.description || line.hs_code) doc.lines.push(line);
+      });
+    }
+
+    /* Labelled header fields + loose item lines, for plain text / markdown. */
+    var itemRe = /^(?:([A-Za-z0-9][A-Za-z0-9\-_]*)\s+)?(.+?)\s+(?:HS\s*:?\s*)?(\d{4,10})\s*[-–—,:]?\s*(\d+(?:\.\d+)?)\s+([A-Za-z]+)\s*(?:@\s*\$?\s*([\d,]+(?:\.\d+)?))?\s*(?:=\s*\$?\s*([\d,]+(?:\.\d+)?))?\s*$/;
+    lines.forEach(function (l, i) {
+      if (headerIdx !== -1 && i === headerIdx) return;
+      var m;
+      if ((m = l.match(/^invoice\s*(?:no\.?|number|#)\s*:?\s*([A-Za-z0-9][A-Za-z0-9\-\/]*)/i))) { set('invoice_number', m[1], l); return; }
+      if ((m = l.match(/^(?:exporter|seller|shipper)\s*:?\s*(.+)$/i))) { set('exporter', m[1], l); return; }
+      if ((m = l.match(/^(?:buyer|consignee|importer)\s*:?\s*(.+)$/i))) { set('buyer', m[1], l); return; }
+      if ((m = l.match(/^(?:date|invoice date)\s*:?\s*(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}|\d{2}-[A-Za-z]{3}-\d{4})/i))) { set('date', m[1], l); return; }
+      if ((m = l.match(/^currency\s*:?\s*([A-Za-z]{3})\b/i))) { set('currency', m[1].toUpperCase(), l); return; }
+      if ((m = l.match(/\b(EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP)\b/))) { set('incoterm', m[1].toUpperCase(), l); if (/^incoterm\s*:?/i.test(l)) return; }
+      if ((m = l.match(/^(?:country of origin|origin)\s*:?\s*(.+)$/i))) {
+        var o = m[1].trim();
+        if (/^[A-Za-z]{2}$/.test(o)) set('country_of_origin', o.toUpperCase(), l);
+        else if (COUNTRY_NAMES[o.toLowerCase()]) set('country_of_origin', COUNTRY_NAMES[o.toLowerCase()], l + ' (country name mapped to ISO code)');
+        return;
+      }
+      if ((m = l.match(/^(?:grand\s+)?total\s*(?:value)?\s*:?\s*(?:([A-Za-z]{3})\s+)?\$?\s*([\d,]+(?:\.\d+)?)\s*$/i))) {
+        if (m[1]) set('currency', m[1].toUpperCase(), l);
+        set('total_value', toNum(m[2]), l);
+        return;
+      }
+      if ((m = l.match(/^total\s+value\s*:?\s*(?:([A-Za-z]{3})\s+)?\$?\s*([\d,]+(?:\.\d+)?)/i))) {
+        if (m[1]) set('currency', m[1].toUpperCase(), l);
+        set('total_value', toNum(m[2]), l);
+        return;
+      }
+      /* Pipe-separated item line: SKU | description | HS | qty | unit | price | total */
+      if (l.indexOf('|') !== -1) {
+        var parts = l.split('|').map(function (c) { return c.trim(); });
+        if (parts.length >= 4 && /\d{4,10}/.test(parts[2] || '')) {
+          var pl = { sku: parts[0] || '', description: parts[1] || '', hs_code: normHs(parts[2]),
+            quantity: toNum(parts[3]), unit: parts[4] || '', unit_price: parts.length > 5 ? toNum(parts[5]) : null,
+            line_total: parts.length > 6 ? toNum(parts[6]) : null, _evidence: l };
+          if (pl.quantity != null && pl.unit_price != null && pl.line_total == null) pl.line_total = money(pl.quantity * pl.unit_price);
+          doc.lines.push(pl);
+          return;
+        }
+      }
+      if ((m = l.match(itemRe))) {
+        var il = { sku: m[1] || '', description: m[2].trim(), hs_code: normHs(m[3]),
+          quantity: toNum(m[4]), unit: m[5] || '', unit_price: toNum(m[6]), line_total: toNum(m[7]), _evidence: l };
+        if (il.quantity != null && il.unit_price != null && il.line_total == null) il.line_total = money(il.quantity * il.unit_price);
+        doc.lines.push(il);
+        return;
+      }
+      if (!/^(commercial invoice|packing list|invoice|packing|---)/i.test(l)) unparsed.push(l);
+    });
+
+    if (!doc.currency && opts.defaultCurrency) { doc.currency = String(opts.defaultCurrency).toUpperCase(); notes.push('Currency not found in the document; using your default currency (' + doc.currency + ') from settings.'); }
+    if (!doc.currency) {
+      var amt = raw.match(/\$\s*[\d,]+/);
+      if (amt) { doc.currency = 'USD'; notes.push('Currency not stated; inferred USD from the "$" symbol in amounts. Check it before filing.'); }
+    }
+    if (!doc.lines.length) return { ok: false, error: 'No item lines could be parsed. Use the supported formats: labelled fields plus CSV, pipe-separated or "SKU description HS qty unit @ price = total" item lines.', doc: doc, evidence: evidence, notes: notes, unparsed_lines: unparsed };
+    if (doc.total_value == null) {
+      var sum = 0, all = true;
+      doc.lines.forEach(function (l) { if (l.line_total != null) sum += l.line_total; else all = false; });
+      if (all && sum > 0) { doc.total_value = money(sum); notes.push('Total value not stated; summed from line totals (' + doc.total_value + ').'); }
+    }
+    doc._evidence = evidence;
+    doc._line_evidence = {};
+    doc.lines.forEach(function (l) { if (l.sku) doc._line_evidence[l.sku] = l._evidence || ''; });
+    return { ok: true, doc: doc, evidence: evidence, notes: notes, unparsed_lines: unparsed };
+  }
+
+  /* Upload entry point: dispatches on file extension. .pdf/.docx are
+     refused honestly — no OCR or binary reader is vendored in this build. */
+  function parseUploaded(fileName, text, kind, opts) {
+    var name = String(fileName || 'pasted-text.txt');
+    var ext = name.split('.').pop().toLowerCase();
+    if (ext === 'pdf' || ext === 'docx' || ext === 'doc' || ext === 'png' || ext === 'jpg' || ext === 'jpeg') {
+      return { ok: false, error: 'This build cannot read .' + ext + ' files: there is no OCR or PDF/DOCX reader. Paste the document text, or upload it as .txt, .md, .csv or .json instead. Nothing was invented from the file.' };
+    }
+    if (ext !== 'txt' && ext !== 'md' && ext !== 'csv' && ext !== 'json') {
+      return { ok: false, error: 'Unsupported file type .' + ext + '. Upload .txt, .md, .csv or .json, or paste the text.' };
+    }
+    return parseTextDocument(text, kind, opts);
+  }
+
   /* Deterministic execution of the published agent network, in order.
      Used offline (no LLM key) and by the cross-site caller page. */
-  function runNetwork(input) {
+  function runNetwork(input, opts) {
+    opts = opts || {};
     var trace = [];
     var extraction = extractDocuments(input);
     trace.push({ agent: 'extractor', action: 'website_extract_documents', ok: extraction.ok, detail: extraction.ok ? 'Normalised invoice + packing list (' + extraction.documents.invoice.lines.length + ' invoice lines).' : extraction.errors.join('; ') });
     var cross = crossCheckDocuments(input);
     trace.push({ agent: 'cross_checker', action: 'website_cross_check_documents', ok: cross.ok, detail: cross.ok ? cross.checked_fields + ' fields compared, ' + cross.mismatches.length + ' mismatch(es).' : (cross.errors || []).join('; ') });
-    var compliance = complianceReview(input);
+    var compliance = complianceReview(input, opts);
     trace.push({ agent: 'compliance', action: 'website_compliance_review', ok: compliance.ok, detail: compliance.summary || compliance.verdict });
     return { trace: trace, extraction: extraction, cross_check: cross, compliance: compliance, verdict: compliance.verdict };
   }
@@ -195,6 +395,7 @@
     SAMPLE: SAMPLE, CLEAN_SAMPLE: CLEAN_SAMPLE, HIGH_RISK_SAMPLE: HIGH_RISK_SAMPLE,
     SCENARIOS: SCENARIOS, INCOTERMS: INCOTERMS,
     extractDocuments: extractDocuments, crossCheckDocuments: crossCheckDocuments,
-    complianceReview: complianceReview, runNetwork: runNetwork
+    complianceReview: complianceReview, runNetwork: runNetwork,
+    parseTextDocument: parseTextDocument, parseUploaded: parseUploaded
   };
 });

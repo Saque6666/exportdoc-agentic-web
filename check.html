@@ -3,21 +3,205 @@
 <link rel="agent-manifest" href="./agent-manifest.json"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./assets/styles.css"></head><body>
 <header><div class="wrap"><a class="logo" href="./index.html">ExportDoc <span>Copilot</span></a>
 <nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
-<p class="eyebrow" style="color:var(--accent)">Extractor → Cross-checker → Compliance</p><h1>Check documents</h1><p>Start from a labelled demo shipment, or paste your own structured invoice and packing-list JSON. Everything runs on this device; nothing is uploaded. OCR/PDF reading is not in this version — stated plainly.</p>
+<p class="eyebrow" style="color:var(--accent)">Extractor → Cross-checker → Compliance</p><h1>Check documents</h1>
+<p>Upload or paste your own invoice and packing list and the agents check them end to end — parse, cross-check, compliance verdict, exportable report, saved history. Everything runs on this device; nothing is uploaded to any server.</p>
+<p><strong>Supported input:</strong> .txt, .md, .csv or .json files, or pasted text. Labelled fields (<code>Invoice No:</code>, <code>Currency:</code>, <code>Incoterm:</code>, <code>Country of Origin:</code>, <code>Total Value:</code>), CSV tables with a header row, pipe-separated item lines (<code>SKU | description | HS | qty | unit | price | total</code>), or item lines like <code>COFFEE-500 Roasted coffee beans HS 090121 500 cartons @ 20.00 = 10000</code>. <strong>Not supported in this version:</strong> PDF, DOCX and images — there is no OCR or binary document reader here, and the page says so instead of guessing. Paste the text of a PDF instead.</p>
 <div class="grid" id="scenarios"></div>
-<section class="card"><label for="docs">Documents JSON</label><textarea id="docs" rows="18"></textarea>
-<p><button id="run">Run Extractor → Cross-checker → Compliance</button></p>
-<div id="out" aria-live="polite"></div></section>
+
+<section class="card"><h2>1 · Your documents</h2>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<div>
+<h3>Commercial invoice</h3>
+<p><input type="file" id="file-invoice" accept=".txt,.md,.csv,.json,.pdf,.docx,.doc"> <span class="small" id="file-invoice-name"></span></p>
+<label for="text-invoice">Or paste the invoice text</label>
+<textarea id="text-invoice" rows="10" placeholder="Invoice No: INV-2027-0099&#10;Currency: USD&#10;Incoterm: FOB&#10;Country of Origin: IN&#10;COFFEE-500 Roasted coffee beans HS 090121 500 cartons @ 20.00 = 10000&#10;Total Value: USD 12500"></textarea>
+<p><button id="parse-invoice">Parse invoice</button></p>
+<div id="parsed-invoice" aria-live="polite"></div>
+</div>
+<div>
+<h3>Packing list</h3>
+<p><input type="file" id="file-packing" accept=".txt,.md,.csv,.json,.pdf,.docx,.doc"> <span class="small" id="file-packing-name"></span></p>
+<label for="text-packing">Or paste the packing-list text</label>
+<textarea id="text-packing" rows="10" placeholder="Invoice No: INV-2027-0099&#10;Currency: USD&#10;Incoterm: FOB&#10;Country of Origin: IN&#10;COFFEE-500 | Roasted coffee beans | 090121 | 500 | cartons | 20.00 | 10000&#10;Total: 12500"></textarea>
+<p><button id="parse-packing">Parse packing list</button></p>
+<div id="parsed-packing" aria-live="polite"></div>
+</div>
+</div>
+<details><summary><strong>Advanced: paste structured JSON for both documents</strong></summary>
+<label for="docs">Documents JSON</label><textarea id="docs" rows="12"></textarea>
+<p><button id="load-json">Load JSON as both documents</button></p></details>
+</section>
+
+<section class="card"><h2>2 · Run the agent network</h2>
+<p><button id="run">Run Extractor → Cross-checker → Compliance</button>
+<span class="small" id="run-hint">Parse both documents first — or load a demo shipment above.</span></p>
+<div id="out" aria-live="polite"></div>
+<p id="export-row" hidden>
+<button id="dl-json">Download JSON report</button>
+<button id="dl-html">Download printable HTML report</button>
+<button id="print-report" class="secondary">Print report (save as PDF)</button>
+<span class="small">This run was saved to your history on this device.</span></p>
+</section>
+
+<section class="card"><h2>Check history (this browser only)</h2>
+<p class="small">Every run on this page is saved in this browser's localStorage — no account, no server. Re-open a past run to see its verdict and export its report again.</p>
+<div id="history-list" aria-live="polite"></div>
+<p><button id="history-clear" class="secondary">Clear all history</button></p>
+</section>
 </main><footer>ExportDoc Copilot · Founded by Mohammed Saque N · Shadow pre-check only — nothing here files with customs or is legal/customs advice.<br>
 <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./exportdoc_copilot.network.json">exportdoc_copilot.network.json</a><br>© 2026 Mohammed Saque N</footer>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">Confirm this action?</h2><p id="confirm-text"></p>
 <p><button id="confirm-yes">Confirm</button> <button id="confirm-no" class="secondary">No, cancel</button></p></dialog>
-<script src="./assets/core.js"></script><script src="./assets/site-actions.js"></script><script src="./runtime/runtime.js"></script>
+<script src="./assets/core.js"></script><script src="./assets/site-actions.js"></script><script src="./assets/history.js"></script><script src="./assets/report.js"></script><script src="./runtime/runtime.js"></script>
 <script>
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var docs=document.getElementById('docs');
-function load(d){docs.value=JSON.stringify(d,null,2)}
-load(ExportDocCore.SAMPLE);
+var parsedDocs={invoice:null,packing_list:null};
+var lastRun=null,lastMeta=null;
+var settings=ExportDocRuntime.settings();
+
+function renderParsed(kind,res){
+  var box=document.getElementById('parsed-'+(kind==='invoice'?'invoice':'packing'));
+  if(!res.ok){box.innerHTML='<p class="verdict bad">'+esc(res.error)+'</p>';return;}
+  var d=res.doc;
+  var rows=[['Invoice number',d.invoice_number],['Exporter',d.exporter],['Buyer',d.buyer],['Date',d.date],['Currency',d.currency],['Incoterm',d.incoterm],['Country of origin',d.country_of_origin],['Total value',d.total_value]].map(function(r){
+    return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1]==null?'':r[1])+'</td><td>'+esc((res.evidence||{})[({'Invoice number':'invoice_number','Exporter':'exporter','Buyer':'buyer','Date':'date','Currency':'currency','Incoterm':'incoterm','Country of origin':'country_of_origin','Total value':'total_value'})[r[0]]]||'')+'</td></tr>';
+  }).join('');
+  var lineRows=d.lines.map(function(l){
+    return '<tr><td>'+esc(l.sku)+'</td><td>'+esc(l.description)+'</td><td>'+esc(l.hs_code)+'</td><td>'+esc(l.quantity)+'</td><td>'+esc(l.unit)+'</td><td>'+esc(l.unit_price)+'</td><td>'+esc(l.line_total)+'</td><td>'+esc(l._evidence||'')+'</td></tr>';
+  }).join('');
+  box.innerHTML='<p class="verdict ok">Parsed: '+d.lines.length+' item line(s).</p>'
+    +'<div class="tablewrap"><table><tr><th>Field</th><th>Value</th><th>Evidence (source text)</th></tr>'+rows+'</table></div>'
+    +'<div class="tablewrap"><table><tr><th>SKU</th><th>Description</th><th>HS</th><th>Qty</th><th>Unit</th><th>Price</th><th>Total</th><th>Evidence</th></tr>'+lineRows+'</table></div>'
+    +(res.notes&&res.notes.length?'<p class="small">'+res.notes.map(esc).join('<br>')+'</p>':'')
+    +(res.unparsed_lines&&res.unparsed_lines.length?'<p class="small">Lines not understood ('+res.unparsed_lines.length+'): '+res.unparsed_lines.map(esc).join(' · ')+'</p>':'');
+}
+function readFile(input,cb){
+  var f=input.files&&input.files[0];
+  if(!f){cb(null,null);return;}
+  var r=new FileReader();
+  r.onload=function(){cb(f.name,r.result)};
+  r.onerror=function(){cb(f.name,null)};
+  r.readAsText(f);
+}
+function parseKind(kind){
+  var fileInput=document.getElementById(kind==='invoice'?'file-invoice':'file-packing');
+  var textEl=document.getElementById(kind==='invoice'?'text-invoice':'text-packing');
+  readFile(fileInput,function(name,text){
+    var res;
+    if(name){
+      document.getElementById(kind==='invoice'?'file-invoice-name':'file-packing-name').textContent=name;
+      if(text==null){renderParsed(kind,{ok:false,error:'Could not read '+name+' as text.'});return;}
+      res=ExportDocCore.parseUploaded(name,text,kind,{defaultCurrency:settings.default_currency});
+      if(res.ok&&textEl.value.trim()==='')textEl.value=text;
+    }else{
+      res=ExportDocCore.parseTextDocument(textEl.value,kind,{defaultCurrency:settings.default_currency});
+    }
+    if(res.ok)parsedDocs[kind]=res.doc;
+    renderParsed(kind,res);
+    updateRunHint();
+  });
+}
+document.getElementById('parse-invoice').onclick=function(){parseKind('invoice')};
+document.getElementById('parse-packing').onclick=function(){parseKind('packing_list')};
+function updateRunHint(){
+  document.getElementById('run-hint').textContent=
+    (parsedDocs.invoice&&parsedDocs.packing_list)?'Both documents parsed — ready to run. Strictness: '+settings.strictness+'; default currency: '+settings.default_currency+'.'
+    :'Parse both documents first — or load a demo shipment above.';
+}
+document.getElementById('load-json').onclick=function(){
+  var parsed;
+  try{parsed=JSON.parse(document.getElementById('docs').value)}catch(e){document.getElementById('out').innerHTML='<p class="verdict bad">That is not valid JSON: '+esc(e.message)+'</p>';return}
+  var ex=ExportDocCore.extractDocuments(parsed);
+  if(!ex.ok){document.getElementById('out').innerHTML='<p class="verdict bad">'+esc(ex.errors.join('; '))+'</p>';return}
+  parsedDocs.invoice=parsed.invoice;parsedDocs.packing_list=parsed.packing_list;
+  renderParsed('invoice',{ok:true,doc:ex.documents.invoice,evidence:ex.documents.invoice._evidence||{},notes:['Loaded from structured JSON.'],unparsed_lines:[]});
+  renderParsed('packing_list',{ok:true,doc:ex.documents.packing_list,evidence:ex.documents.packing_list._evidence||{},notes:['Loaded from structured JSON.'],unparsed_lines:[]});
+  updateRunHint();
+};
+
+function renderRun(r,title){
+  var rows=r.cross_check.mismatches.map(function(m){
+    var ev=[m.invoice_evidence,m.packing_list_evidence].filter(Boolean).join(' | ');
+    return '<tr><td>'+esc(m.field)+'</td><td>'+esc(m.invoice_value)+'</td><td>'+esc(m.packing_list_value)+'</td><td class="sev-'+esc(m.severity)+'">'+esc(m.severity)+'</td><td>'+esc(m.fix)+'</td><td>'+esc(ev||'—')+'</td></tr>';
+  }).join('');
+  var frows=r.compliance.findings.map(function(f){
+    return '<tr><td>'+esc(f.rule)+'</td><td>'+esc(f.document)+'</td><td class="sev-'+esc(f.severity)+'">'+esc(f.severity)+'</td><td>'+esc(f.message)+'</td><td>'+esc(f.evidence||'—')+'</td></tr>';
+  }).join('');
+  var high=r.cross_check.mismatches.filter(function(m){return m.severity==='high'}).length;
+  var cls=r.verdict==='fix_before_filing'?'bad':(r.verdict==='review_warnings'?'warn':'ok');
+  return (title?'<h3>'+esc(title)+'</h3>':'')
+   +'<div class="kpis"><div class="kpi"><b>'+r.cross_check.checked_fields+'</b><span>fields compared</span></div>'
+   +'<div class="kpi"><b>'+r.cross_check.mismatches.length+'</b><span>mismatches caught</span></div>'
+   +'<div class="kpi"><b>'+high+'</b><span>high severity</span></div>'
+   +'<div class="kpi"><b>3</b><span>agents ran on-device</span></div></div>'
+   +'<p class="trace">'+r.trace.map(function(t){return esc(t.agent)+' → '+esc(t.action)+': '+esc(t.detail)}).join('<br>')+'</p>'
+   +'<p class="verdict '+cls+'">Verdict: '+esc(r.verdict.replace(/_/g,' '))+'</p><p>'+esc(r.compliance.summary)+'</p>'
+   +'<h3>Mismatches — with quoted evidence</h3>'
+   +(rows?'<div class="tablewrap"><table><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Severity</th><th>Fix</th><th>Evidence (source text)</th></tr>'+rows+'</table></div>':'<p><strong>No mismatches — the documents agree.</strong></p>')
+   +'<h3>Compliance findings — with quoted evidence</h3>'
+   +(frows?'<div class="tablewrap"><table><tr><th>Rule</th><th>Document</th><th>Severity</th><th>Finding</th><th>Evidence (source text)</th></tr>'+frows+'</table></div>':'<p>No compliance findings.</p>');
+}
+function showRun(r,title,meta){
+  lastRun=r;lastMeta=meta||{source:'upload',title:title||''};
+  document.getElementById('out').innerHTML=renderRun(r,title);
+  document.getElementById('export-row').hidden=false;
+  var entry=ExportDocHistory.saveRun(localStorage,r,{source:lastMeta.source,title:lastMeta.title,documents:{invoice:parsedDocs.invoice,packing_list:parsedDocs.packing_list}});
+  lastMeta.history_id=entry.id;
+  renderHistory();
+}
+document.getElementById('run').onclick=function(){
+  var out=document.getElementById('out');
+  if(!parsedDocs.invoice||!parsedDocs.packing_list){out.innerHTML='<p class="verdict bad">Parse both documents first, or load a demo shipment above.</p>';return}
+  var r=ExportDocCore.runNetwork({invoice:parsedDocs.invoice,packing_list:parsedDocs.packing_list},{strict:settings.strictness==='strict'});
+  showRun(r,'Your documents — check result',{source:'upload',title:'Invoice '+(parsedDocs.invoice.invoice_number||'(no number)')});
+};
+document.getElementById('dl-json').onclick=function(){
+  if(!lastRun)return;
+  ExportDocReport.download('exportdoc-report.json',JSON.stringify(ExportDocReport.buildReportJSON(lastRun,lastMeta),null,2),'application/json');
+};
+document.getElementById('dl-html').onclick=function(){
+  if(!lastRun)return;
+  ExportDocReport.download('exportdoc-report.html',ExportDocReport.buildReportHTML(lastRun,lastMeta),'text/html');
+};
+document.getElementById('print-report').onclick=function(){
+  if(!lastRun)return;
+  var w=window.open('','_blank');
+  if(!w){alert('Allow pop-ups for this site to print the report, or use “Download printable HTML report”.');return;}
+  w.document.write(ExportDocReport.buildReportHTML(lastRun,lastMeta));
+  w.document.close();w.focus();w.print();
+};
+
+function renderHistory(){
+  var list=ExportDocHistory.list(localStorage);
+  var box=document.getElementById('history-list');
+  if(!list.length){box.innerHTML='<p class="small">No saved runs yet.</p>';return;}
+  box.innerHTML='<div class="tablewrap"><table><tr><th>Saved</th><th>Invoice</th><th>Verdict</th><th>Mismatches</th><th>High severity</th><th>Source</th><th></th></tr>'
+    +list.map(function(e){
+      return '<tr><td>'+esc(new Date(e.saved_at).toLocaleString())+'</td><td>'+esc(e.invoice_number||'—')+'</td><td>'+esc(e.verdict.replace(/_/g,' '))+'</td><td>'+e.mismatches+'</td><td>'+e.high_severity+'</td><td>'+esc(e.source)+'</td>'
+      +'<td><button data-reopen="'+esc(e.id)+'">Re-open</button> <button data-del="'+esc(e.id)+'" class="secondary">Delete</button></td></tr>';
+    }).join('')+'</table></div>';
+  Array.prototype.forEach.call(box.querySelectorAll('[data-reopen]'),function(b){
+    b.onclick=function(){
+      var e=ExportDocHistory.get(localStorage,b.getAttribute('data-reopen'));
+      if(!e)return;
+      lastRun=e.result;lastMeta={source:e.source,title:e.title};
+      if(e.documents){parsedDocs.invoice=e.documents.invoice;parsedDocs.packing_list=e.documents.packing_list;}
+      document.getElementById('out').innerHTML=renderRun(e.result,'History — '+new Date(e.saved_at).toLocaleString());
+      document.getElementById('export-row').hidden=false;
+      document.getElementById('out').scrollIntoView({behavior:'smooth'});
+    };
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-del]'),function(b){
+    b.onclick=function(){ExportDocHistory.remove(localStorage,b.getAttribute('data-del'));renderHistory();};
+  });
+}
+document.getElementById('history-clear').onclick=function(){
+  if(!confirm('Delete all saved check history in this browser?'))return;
+  ExportDocHistory.clear(localStorage);renderHistory();
+};
+renderHistory();
+
+/* Demo scenarios (fictional data, labelled) */
 var tags={clean:'tag-clean',mismatch:'tag-mismatch',high_risk:'tag-high'};
 document.getElementById('scenarios').innerHTML=ExportDocCore.SCENARIOS.map(function(sc){
   return '<button class="scenario" data-scenario="'+esc(sc.id)+'"><span class="tag '+tags[sc.id]+'">'+esc(sc.id.replace('_',' '))+'</span><strong>'+esc(sc.title)+'</strong><span>'+esc(sc.blurb)+' Click to load &amp; run.</span></button>';
@@ -25,16 +209,13 @@ document.getElementById('scenarios').innerHTML=ExportDocCore.SCENARIOS.map(funct
 Array.prototype.forEach.call(document.querySelectorAll('[data-scenario]'),function(btn){
   btn.onclick=function(){
     var sc=ExportDocCore.SCENARIOS.filter(function(x){return x.id===btn.getAttribute('data-scenario')})[0];
-    load(sc.documents);document.getElementById('run').click();
+    parsedDocs.invoice=sc.documents.invoice;parsedDocs.packing_list=sc.documents.packing_list;
+    document.getElementById('docs').value=JSON.stringify(sc.documents,null,2);
+    var r=ExportDocCore.runNetwork(sc.documents,{strict:settings.strictness==='strict'});
+    showRun(r,sc.title+' — demo result',{source:'demo:'+sc.id,title:sc.title});
+    updateRunHint();
   };
 });
-document.getElementById('run').onclick=function(){
-  var out=document.getElementById('out'),parsed;
-  try{parsed=JSON.parse(docs.value)}catch(e){out.innerHTML='<p class="verdict bad">That is not valid JSON: '+esc(e.message)+'</p>';return}
-  var r=ExportDocRuntime.runDeterministic(parsed);
-  var rows=r.cross_check.mismatches.map(function(m){return '<tr><td>'+esc(m.field)+'</td><td>'+esc(m.invoice_value)+'</td><td>'+esc(m.packing_list_value)+'</td><td class="sev-'+esc(m.severity)+'">'+esc(m.severity)+'</td><td>'+esc(m.fix)+'</td></tr>'}).join('');
-  out.innerHTML='<p class="trace">'+r.trace.map(function(t){return esc(t.agent)+' → '+esc(t.action)+': '+esc(t.detail)}).join('<br>')+'</p>'
-   +'<p class="verdict '+(r.verdict==='fix_before_filing'?'bad':(r.verdict==='review_warnings'?'warn':'ok'))+'">Verdict: '+esc(r.verdict.replace(/_/g,' '))+'</p><p>'+esc(r.compliance.summary)+'</p>'
-   +(rows?'<div class="tablewrap"><table><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Severity</th><th>Fix</th></tr>'+rows+'</table></div>':'<p><strong>No mismatches — the documents agree.</strong></p>');
-};
+document.getElementById('docs').value=JSON.stringify(ExportDocCore.SAMPLE,null,2);
+updateRunHint();
 </script></body></html>

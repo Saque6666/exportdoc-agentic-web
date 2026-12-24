@@ -4,6 +4,15 @@
 <header><div class="wrap"><a class="logo" href="./index.html">ExportDoc <span>Copilot</span></a>
 <nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
 <h1>AI model settings</h1>
+<section class="card"><h2>Check preferences</h2><p>These are saved in this browser with your key settings and apply to every document check on the Check page.</p>
+<label for="pref-currency">Default currency (used only when a document does not state one)</label>
+<select id="pref-currency">
+<option value="USD">USD — US dollar</option><option value="EUR">EUR — Euro</option><option value="GBP">GBP — British pound</option><option value="INR">INR — Indian rupee</option><option value="CNY">CNY — Chinese yuan</option><option value="JPY">JPY — Japanese yen</option><option value="AED">AED — UAE dirham</option><option value="SGD">SGD — Singapore dollar</option>
+</select>
+<label>Compliance strictness</label>
+<p><label><input type="radio" name="pref-strict" value="standard" checked> Standard — format, arithmetic and cross-document rules.</label><br>
+<label><input type="radio" name="pref-strict" value="strict"> Strict — also flags a missing invoice number (high severity), exporter, buyer or date.</label></p>
+<p><button id="pref-save">Save preferences</button> <span class="small" id="pref-status"></span></p></section>
 <section class="card"><p>Bring your own key. It is stored only in this browser (localStorage for this origin), sent only to the router below, and never placed in URLs, prompts, agent files or requests to other sites. Use a key with a spending limit.</p>
 <label for="byok-key">API key</label><input id="byok-key" type="password" autocomplete="off" placeholder="Paste your API key" data-agent-check="key">
 <label for="byok-base">Router base URL (OpenAI-compatible)</label><input id="byok-base" type="url">
@@ -19,7 +28,11 @@
 <script>
 var s=ExportDocRuntime.settings();
 document.getElementById('byok-base').value=s.base_url;document.getElementById('byok-model').value=s.model;
+document.getElementById('pref-currency').value=s.default_currency;
+Array.prototype.forEach.call(document.querySelectorAll('input[name="pref-strict"]'),function(r){r.checked=(r.value===s.strictness)});
 if(s.api_key)document.getElementById('byok-status').textContent='A key is saved in this browser.';
-document.getElementById('byok-save').onclick=function(){ExportDocRuntime.saveSettings({api_key:document.getElementById('byok-key').value.trim(),base_url:document.getElementById('byok-base').value.trim(),model:document.getElementById('byok-model').value.trim()});document.getElementById('byok-status').textContent='Saved.';};
-document.getElementById('byok-clear').onclick=function(){ExportDocRuntime.clearSettings();document.getElementById('byok-key').value='';document.getElementById('byok-status').textContent='Saved key deleted.';};
+function currentPrefs(){return{api_key:document.getElementById('byok-key').value.trim()||s.api_key,base_url:document.getElementById('byok-base').value.trim(),model:document.getElementById('byok-model').value.trim(),default_currency:document.getElementById('pref-currency').value,strictness:(document.querySelector('input[name="pref-strict"]:checked')||{}).value||'standard'};}
+document.getElementById('byok-save').onclick=function(){s=Object.assign({},s,currentPrefs());ExportDocRuntime.saveSettings(s);document.getElementById('byok-status').textContent='Saved.';};
+document.getElementById('pref-save').onclick=function(){s=Object.assign({},s,currentPrefs());ExportDocRuntime.saveSettings(s);document.getElementById('pref-status').textContent='Preferences saved — they apply on the Check page.';};
+document.getElementById('byok-clear').onclick=function(){var keep={default_currency:s.default_currency,strictness:s.strictness,base_url:s.base_url,model:s.model};ExportDocRuntime.clearSettings();ExportDocRuntime.saveSettings(keep);s=ExportDocRuntime.settings();document.getElementById('byok-key').value='';document.getElementById('byok-status').textContent='Saved key deleted. Preferences kept.';};
 </script></body></html>

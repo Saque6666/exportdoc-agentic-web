@@ -11,8 +11,12 @@
   var state = { manifest: null, network: null, agents: {}, history: [], steps: 0 };
 
   function settings() {
-    var d = { base_url: 'https://api.otari.ai/api/v1', model: 'alibaba/qwen3.8-flash', api_key: '' };
+    var d = { base_url: 'https://api.otari.ai/api/v1', model: 'alibaba/qwen3.8-flash', api_key: '',
+      default_currency: 'USD', strictness: 'standard' };
     try { Object.assign(d, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
+    if (d.strictness !== 'strict' && d.strictness !== 'standard') d.strictness = 'standard';
+    if (!/^[A-Z]{3}$/.test(String(d.default_currency || '').toUpperCase())) d.default_currency = 'USD';
+    d.default_currency = String(d.default_currency).toUpperCase();
     return d;
   }
   function saveSettings(s) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
