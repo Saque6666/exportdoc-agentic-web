@@ -26,13 +26,15 @@ t('vercel CORS for agent files', vercel.headers.length === 3 && vercel.headers.e
 
 // Network (spec §2.1)
 const names = network.tools.map(a => a.name);
-t('four agents, unique', names.length === 4 && new Set(names).size === 4);
+const agents = network.tools.filter(a => !a.toolbox);
+t('four agents, unique', agents.length === 4 && new Set(names).size === names.length);
 t('front agent first + in network', names[0] === entry.front_man);
 t('extractor/cross_checker/compliance present', ['extractor', 'cross_checker', 'compliance'].every(n => names.includes(n)));
-t('every agent has description+instructions+tools list', network.tools.every(a => a.function.description && a.instructions && Array.isArray(a.tools)));
+t('every agent has description+instructions+tools list', agents.every(a => a.function.description && a.instructions && Array.isArray(a.tools)));
+t('website_* toolbox entries declared', manifest.actions.agentTools.every(a => network.tools.some(x => x.name === 'website_' + a && x.toolbox === 'website_' + a)));
 const actionRefs = manifest.actions.agentTools.map(a => 'website_' + a);
-t('every tool reference resolves', network.tools.every(a => a.tools.every(r => names.includes(r) || actionRefs.includes(r))));
-t('grounded: agents name site actions', network.tools.some(a => a.tools.some(r => actionRefs.includes(r))));
+t('every tool reference resolves', agents.every(a => a.tools.every(r => names.includes(r) || actionRefs.includes(r))));
+t('grounded: agents name site actions', agents.some(a => a.tools.some(r => actionRefs.includes(r))));
 t('no unresolved substitutions/local paths', !/\$\{|file:\/\/|\/Users\/|\/home\//.test(JSON.stringify(network)));
 t('max_steps bounded', network.max_steps >= 1 && network.max_steps <= 20);
 

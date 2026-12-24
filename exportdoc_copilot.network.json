@@ -119,6 +119,22 @@
         "website_compliance_review",
         "website_mark_ready_for_filing"
       ]
+    },
+    {
+      "name": "website_extract_documents",
+      "toolbox": "website_extract_documents"
+    },
+    {
+      "name": "website_cross_check_documents",
+      "toolbox": "website_cross_check_documents"
+    },
+    {
+      "name": "website_compliance_review",
+      "toolbox": "website_compliance_review"
+    },
+    {
+      "name": "website_mark_ready_for_filing",
+      "toolbox": "website_mark_ready_for_filing"
     }
   ]
 }

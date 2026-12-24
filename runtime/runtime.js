@@ -29,7 +29,7 @@
       if (!t.name) errors.push('agent without a name');
       if (names[t.name]) errors.push('duplicate agent name: ' + t.name);
       names[t.name] = t;
-      if (!t.function || !t.function.description) errors.push('agent ' + t.name + ' has no function.description');
+      if (!t.toolbox && (!t.function || !t.function.description)) errors.push('agent ' + t.name + ' has no function.description');
     });
     if (entry && !names[entry.front_man]) errors.push('front_man ' + entry.front_man + ' is not an agent in the network');
     var actionNames = ((manifest.actions || {}).agentTools || []).map(function (a) { return 'website_' + a; });
@@ -41,7 +41,9 @@
         }
       });
     });
-    return { ok: errors.length === 0, errors: errors, agents: names, entry: entry };
+    var agents = {};
+    tools.forEach(function (t) { if (!t.toolbox) agents[t.name] = t; });
+    return { ok: errors.length === 0, errors: errors, agents: agents, entry: entry };
   }
 
   function load(base) {
