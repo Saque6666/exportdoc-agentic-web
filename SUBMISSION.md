@@ -35,7 +35,13 @@ The agents act through grounded site actions (`website_extract_documents`,
 `website_cross_check_documents`, `website_compliance_review`); marking a
 shipment ready for filing is marked irreversible and the runtime asks the
 visitor to confirm before it runs. The deterministic checks also run with no
-key at all, on-device.
+key at all, on-device. **Upload your own documents:** the Check page accepts
+real invoice and packing-list files (.txt, .md, .csv, .json) or pasted text —
+the Extractor parses invoice number, HS codes, quantities, totals, currency,
+Incoterm and origin, quoting the source line for every field — then the
+Cross-checker and Compliance agents run the same network over your documents,
+every mismatch and finding quoting its evidence, with a downloadable JSON or
+printable HTML report and a history of past runs saved in your browser.
 
 **Why agentic-web, not just a chatbot.** The point is inter-agent discovery: a
 freight forwarder's, marketplace's or bank's agentic website can list our
@@ -54,8 +60,10 @@ for this challenge: the published manifest + network JSON, the browser runtime
 confirmation), the multi-page agent interface, the cross-site caller page, CORS
 publication of the agent files, and the test suite.
 
-**Honest limits.** Structured input only — no OCR/PDF reading yet. No accounts
-or sync. Shadow pre-checking only: it never files with customs and is not
+**Honest limits.** Text-based documents only — no OCR, PDF or DOCX reading
+yet (the Check page refuses those files plainly instead of guessing). No
+accounts, no server database or sync — history lives in your browser only.
+Shadow pre-checking only: it never files with customs and is not
 legal or customs advice; a broker should still review before filing.
 
 **Built with:** standard web technologies only — HTML/CSS/JavaScript, JSON,
@@ -136,7 +144,35 @@ judge verification path, Agents-page toolbox-filter bug fix found via
 screenshot QA, Devpost screenshots in `screenshots/`. Tests 58/58.
 Conformance files (manifest/network/links/CORS) untouched.
 
-## Conformance re-run after upgrade (24 Dec 2026)
+## End-to-end upgrade 24 Dec 2026 (Stage Two, deep build)
+Ace said the applications "still needs more and more upgrades and deep work —
+this is not being a fully working end to end platform". Built and deployed
+(commit d973a3e, Vercel deployment dpl_5SzGwTQkVxF1QydVtuExf51rdJKW):
+real document upload + parse on the Check page (.txt/.md/.csv/.json and pasted
+text; labelled fields, CSV header tables, pipe-separated and loose item lines;
+every extracted field quotes its source line), cross-check + compliance rules
+engine over the parsed documents (totals arithmetic, strict mode for missing
+invoice number/exporter/buyer/date, every finding with quoted evidence),
+downloadable JSON + printable HTML report, run history in browser localStorage
+(list / re-open / delete / clear), and a settings page that really persists
+default currency and strictness alongside the BYOK key. Tests 58 → 95, all
+green. **What still isn't end-to-end:** no OCR/PDF/DOCX reading (refused
+plainly, nothing faked); no server database or accounts (history is
+browser-local only); no Otari key yet, so the real-model request in the page
+check is still unproven. Live pages/JSON verified 200 with CORS `*`; the
+live-served parser ran an upload→verdict flow (fix_before_filing, 3
+mismatches, quoted evidence). Conformance files check re-run after this
+deploy: **PASS on every criterion again** (S1, S2, M1–M5, L1, N1–N12, F1,
+R1) — the checker states "The files meet the Stage 1 criteria". Same VM DNS
+caveat as before (real public IP 216.198.79.195 from public DNS bound over
+/etc/hosts in a mount namespace, plus the proxy host entry kept so the
+checker's fetch reaches the egress proxy; site fetched live over HTTPS).
+Page check still cannot complete on this VM: Meta Chromium exits code 13
+("Hatch WebGL domain policy is required for browser startup") and no other
+Chrome is installed — the checker itself calls this "a problem in the check,
+not in your site". No Otari key was set, so the real-model request was
+skipped. Still to do before submitting: full page check with an Otari key
+from a normal (non-root) machine to confirm page-check PASS.
 Ace explicitly approved re-running the official checker after the upgrade
 (commit 5ec708f). Result against https://exportdoc-agentic-web.vercel.app/ :
 **published-files check PASS on every criterion again** (S1, S2, M1–M5, L1,

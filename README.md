@@ -18,17 +18,26 @@ Structured input only; no OCR/PDF reading, no accounts/sync (stated honestly).
 | `exportdoc_copilot.network.json` | Published agent network: `exportdoc_front`, `extractor`, `cross_checker`, `compliance` (spec §2.1) |
 | `links.json` | Peer-link map (empty: this site calls no partners by default) |
 | `runtime/runtime.js` | Browser runtime: loads + validates manifest/network, runs front agent vs visitor's OpenAI-compatible router, dispatches agent + `website_*` action calls, confirms before irreversible actions |
-| `assets/core.js` | Deterministic on-device checks (also runs the network with no key) |
+| `assets/core.js` | Deterministic on-device checks (also runs the network with no key) + real text/CSV/JSON document parser with quoted evidence, cross-check + compliance rules engine (totals arithmetic, strict mode) |
+| `assets/history.js` | Check-run history in browser localStorage (list / re-open / delete / clear, capped at 50) |
+| `assets/report.js` | Downloadable JSON + printable HTML report builder (evidence-quoted, injection-escaped) |
 | `assets/site-actions.js` | Grounded site actions with effect marks (read ×3, irreversible ×1) |
 | `index/check/agents/partner/settings/about/privacy/terms.html` | Multi-page interface; `partner.html` is the cross-site caller demo |
 | `vercel.json` | CORS `Access-Control-Allow-Origin: *` on the three public agent files |
-| `tests/run-tests.mjs` | Node tests (manifest, network, logic, runtime, pages) |
+| `tests/run-tests.mjs` | Node tests (manifest, network, logic, runtime, pages, parser, rules, history, report) — 95 tests |
+
+Upload your own invoice and packing list on the Check page (.txt, .md,
+.csv, .json or pasted text): the Extractor parses the fields with the source
+line quoted as evidence, the network runs over your documents, and you get a
+verdict with a downloadable JSON / printable HTML report and a saved history.
+PDF/DOCX are refused plainly — no OCR in this version. Settings (default
+currency, strictness, BYOK key) persist in the browser.
 
 ## Run locally
 
 ```sh
 python3 -m http.server 8080   # then open http://127.0.0.1:8080/
-node tests/run-tests.mjs      # 58 tests
+node tests/run-tests.mjs      # 95 tests
 ```
 
 Three one-click demo shipments (clean / everyday mismatch / high-risk,
