@@ -1,0 +1,124 @@
+{
+  "metadata": {
+    "description": "ExportDoc Copilot agent network: Extractor, Cross-checker and Compliance agents that verify a commercial invoice and packing list agree before customs. Runs in the visitor's browser on the visitor's own LLM key. Shadow pre-check only; it never files with customs."
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash"
+  },
+  "max_steps": 12,
+  "tools": [
+    {
+      "name": "exportdoc_front",
+      "function": {
+        "description": "Front agent for ExportDoc Copilot. Routes document-consistency requests to the Extractor, Cross-checker and Compliance agents and explains results in plain English.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are the front agent of ExportDoc Copilot, an agentic website that checks whether a commercial invoice and a packing list agree with each other before customs. Facts about a document come only from tool results in this conversation; never invent document values, HS codes, quantities or verdicts. For a consistency check, delegate to cross_checker; for format/compliance questions delegate to compliance; to normalise documents delegate to extractor. If the visitor has not supplied documents, offer the built-in sample documents and say the sample deliberately contains mismatches. This is a shadow pre-check: it never files anything with customs and is not legal or customs advice; say so when a verdict is given. Marking a shipment ready for filing is irreversible in this product's workflow and always needs the visitor's explicit confirmation in the page dialog.",
+      "tools": [
+        "extractor",
+        "cross_checker",
+        "compliance",
+        "website_extract_documents",
+        "website_cross_check_documents",
+        "website_compliance_review",
+        "website_mark_ready_for_filing"
+      ]
+    },
+    {
+      "name": "extractor",
+      "function": {
+        "description": "Extractor agent: validates and normalises structured invoice and packing-list data into a canonical form for checking. Does not do OCR or PDF reading.",
+        "parameters": {
+          "type": "object",
+          "description": "Structured trade documents to check.",
+          "properties": {
+            "invoice": {
+              "type": "object",
+              "description": "Commercial invoice as structured data with lines[] (sku, description, hs_code, quantity, unit, unit_price, line_total), currency, incoterm, country_of_origin, total_value, invoice_number."
+            },
+            "packing_list": {
+              "type": "object",
+              "description": "Packing list as structured data with lines[] (sku, description, hs_code, quantity, unit), currency, incoterm, country_of_origin, total_value, invoice_number."
+            }
+          },
+          "required": [
+            "invoice",
+            "packing_list"
+          ]
+        }
+      },
+      "instructions": "You are the Extractor agent. Use website_extract_documents to validate and normalise the supplied structured invoice and packing list. Report exactly what was extracted and any missing fields. You do not read PDFs or images; if asked, say structured input is required in this version.",
+      "tools": [
+        "website_extract_documents"
+      ]
+    },
+    {
+      "name": "cross_checker",
+      "function": {
+        "description": "Cross-checker agent: compares invoice vs packing list field by field (HS code, quantity, unit, line totals, total value, currency, Incoterm, origin, invoice number) and reports every mismatch with a plain-English fix. Other agentic websites can call this agent to verify documents before accepting a shipment.",
+        "parameters": {
+          "type": "object",
+          "description": "Structured trade documents to check.",
+          "properties": {
+            "invoice": {
+              "type": "object",
+              "description": "Commercial invoice as structured data with lines[] (sku, description, hs_code, quantity, unit, unit_price, line_total), currency, incoterm, country_of_origin, total_value, invoice_number."
+            },
+            "packing_list": {
+              "type": "object",
+              "description": "Packing list as structured data with lines[] (sku, description, hs_code, quantity, unit), currency, incoterm, country_of_origin, total_value, invoice_number."
+            }
+          },
+          "required": [
+            "invoice",
+            "packing_list"
+          ]
+        }
+      },
+      "instructions": "You are the Cross-checker agent. Always call website_cross_check_documents with the supplied documents before answering; report only mismatches the tool returns, with invoice value vs packing-list value and the fix. Never guess a correct HS code. If documents are missing, ask for them or offer the sample.",
+      "tools": [
+        "website_cross_check_documents"
+      ]
+    },
+    {
+      "name": "compliance",
+      "function": {
+        "description": "Compliance agent: checks document format and plausibility (HS code format, recognised Incoterm, currency and origin codes, positive quantities) and gives a fix-before-filing or ready-for-broker-review verdict.",
+        "parameters": {
+          "type": "object",
+          "description": "Structured trade documents to check.",
+          "properties": {
+            "invoice": {
+              "type": "object",
+              "description": "Commercial invoice as structured data with lines[] (sku, description, hs_code, quantity, unit, unit_price, line_total), currency, incoterm, country_of_origin, total_value, invoice_number."
+            },
+            "packing_list": {
+              "type": "object",
+              "description": "Packing list as structured data with lines[] (sku, description, hs_code, quantity, unit), currency, incoterm, country_of_origin, total_value, invoice_number."
+            }
+          },
+          "required": [
+            "invoice",
+            "packing_list"
+          ]
+        }
+      },
+      "instructions": "You are the Compliance agent. Always call website_compliance_review before giving a verdict. Explain findings in plain English, state that this is a pre-check and not a customs filing or legal advice, and recommend broker review before filing.",
+      "tools": [
+        "website_compliance_review",
+        "website_mark_ready_for_filing"
+      ]
+    }
+  ]
+}

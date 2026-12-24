@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About · ExportDoc Copilot</title><meta name="description" content="ExportDoc Copilot: an open agentic website whose Extractor, Cross-checker and Compliance agents verify invoice and packing list agree before customs.">
+<link rel="agent-manifest" href="./agent-manifest.json"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./assets/styles.css"></head><body>
+<header><div class="wrap"><a class="logo" href="./index.html">ExportDoc <span>Copilot</span></a>
+<nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
+<h1>About ExportDoc Copilot</h1>
+<section class="card"><p>Small exporters lose money and days when a commercial invoice and packing list disagree — a transposed HS code, a quantity edited in one document only, a total that no longer adds up. Customs finds it; the exporter pays for the delay.</p>
+<p>ExportDoc Copilot already existed as a plain-English step wizard with offline on-device checks (v1.1.1, live at exportdoc-copilot.vercel.app). For the Open Agentic Web Challenge it was <strong>significantly updated</strong>: the checks became a published agent network (Extractor → Cross-checker → Compliance) described in <code>agent-manifest.json</code> + <code>exportdoc_copilot.network.json</code>, executed by a browser runtime on the visitor's own LLM key, with grounded site actions, confirmation before irreversible actions, and a cross-site call so a partner site (a forwarder, a marketplace, a bank) can verify documents before accepting a shipment.</p>
+<p>Honest limits: structured input only (no OCR/PDF reading yet), no accounts or sync, and shadow pre-checking only — it never files with customs and is not legal or customs advice.</p>
+<p>Founded by Mohammed Saque N.</p></section>
+</main><footer>ExportDoc Copilot · Founded by Mohammed Saque N · Shadow pre-check only — nothing here files with customs or is legal/customs advice.<br>
+<a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./exportdoc_copilot.network.json">exportdoc_copilot.network.json</a><br>© 2026 Mohammed Saque N</footer>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">Confirm this action?</h2><p id="confirm-text"></p>
+<p><button id="confirm-yes">Confirm</button> <button id="confirm-no" class="secondary">No, cancel</button></p></dialog>
+<script src="./assets/core.js"></script><script src="./assets/site-actions.js"></script><script src="./runtime/runtime.js"></script></body></html>

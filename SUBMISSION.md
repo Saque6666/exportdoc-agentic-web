@@ -1,0 +1,106 @@
+# Devpost submission pack — Open Agentic Web Challenge
+
+Deadline: Mon 11 Jan 2027, 8:00 AM PT = 21:30 IST. Submit by 10 Jan IST to be safe.
+Eligibility: Ace is 20 (confirmed 24 Dec 2026) — age of majority satisfied; India not excluded.
+Nothing here has been submitted/registered; Ace approves the final submission.
+
+## Project name
+ExportDoc Copilot — the document that checks itself
+
+## Tagline
+An open agentic website whose Extractor, Cross-checker and Compliance agents verify invoice and packing list agree before customs — callable by any other agentic site.
+
+## Text description (paste into Devpost)
+
+**The problem.** Small exporters lose money and days when a commercial invoice
+and packing list disagree: a transposed HS code, a quantity edited in one
+document only, a total that no longer adds up. Customs finds it first, and the
+exporter pays for the delay, re-inspection or wrong duty.
+
+**What we built.** ExportDoc Copilot as an open agentic website. Its agent
+network is published as data — `agent-manifest.json` plus
+`exportdoc_copilot.network.json` — and runs in the visitor's browser on the
+visitor's own LLM key (default router: Mozilla Otari). Three specialist agents
+do the work: an **Extractor** validates and normalises structured documents, a
+**Cross-checker** compares invoice vs packing list field by field (HS code,
+quantity, unit, line totals, total value, currency, Incoterm, country of
+origin, invoice number) and reports every mismatch with both values and a
+plain-English fix, and a **Compliance** agent checks HS-code format, Incoterm,
+currency and origin codes and ends with a fix-before-filing or
+ready-for-broker-review verdict. A front agent routes requests between them.
+The agents act through grounded site actions (`website_extract_documents`,
+`website_cross_check_documents`, `website_compliance_review`); marking a
+shipment ready for filing is marked irreversible and the runtime asks the
+visitor to confirm before it runs. The deterministic checks also run with no
+key at all, on-device.
+
+**Why agentic-web, not just a chatbot.** The point is inter-agent discovery: a
+freight forwarder's, marketplace's or bank's agentic website can list our
+network URL in its agent's tools, get its visitor's consent, and call our
+Cross-checker to verify documents *before accepting a shipment* — no account,
+no API-key exchange, no server on either side, and the visitor's key never
+reaches us. Our `partner.html` page demonstrates exactly that call: it
+discovers the agents from the public manifest, asks consent, runs the
+Cross-checker in the caller's browser and shows the mismatches it caught.
+
+**Significantly updated existing project (honest disclosure).** ExportDoc
+Copilot already existed as a plain-English step wizard with offline on-device
+checks (v1.1.1, exportdoc-copilot.vercel.app). Everything agentic is new work
+for this challenge: the published manifest + network JSON, the browser runtime
+(BYOK chat, agent-to-agent delegation, grounded site actions, irreversible
+confirmation), the multi-page agent interface, the cross-site caller page, CORS
+publication of the agent files, and the test suite.
+
+**Honest limits.** Structured input only — no OCR/PDF reading yet. No accounts
+or sync. Shadow pre-checking only: it never files with customs and is not
+legal or customs advice; a broker should still review before filing.
+
+**Built with:** standard web technologies only — HTML/CSS/JavaScript, JSON,
+CORS, Vercel static hosting; OpenAI-compatible BYOK routing (Mozilla Otari by
+default). Founded by Mohammed Saque N.
+
+## Links to fill in at submission
+- Live agentic website URL: _<deployed Vercel URL>_ (must serve
+  `/agent-manifest.json` with CORS; keep live until ≥ 18 Jan 2027 5pm PT)
+- Video: _<public YouTube URL, <2 min>_
+- Screenshots: home sample result, Check page mismatches table, Agents page,
+  partner cross-site result, AI model settings.
+- Optional community contribution: the original dependency-free browser
+  runtime + deterministic core, link the public repo.
+
+## Video script (<2 min, Ace on camera/narrating — no AI narration)
+
+Rules: entrant must explain, in-browser footage, public YouTube, <2:00,
+no third-party trademarks/music. Record screen + face cam, ~1:45 target.
+
+- **0:00–0:15 (face):** "I'm Mohammed Saque N. Exporters lose days when their
+  invoice and packing list disagree and customs finds it first. I turned my
+  ExportDoc Copilot into an open agentic website that catches it before."
+- **0:15–0:40 (browser, home):** Click "Run the sample check". "Three agents —
+  Extractor, Cross-checker, Compliance — just ran in my browser. They caught a
+  wrong HS code, a quantity mismatch and a total that doesn't match, each with
+  the fix in plain English."
+- **0:40–1:05 (browser, Agents page + manifest):** "The network is published
+  as JSON — manifest, agents, capabilities — and runs on the visitor's own
+  LLM key. Here's the chat using my Otari key, delegating to the Cross-checker
+  agent and its grounded site action." (Send: "Check the sample documents.")
+- **1:05–1:35 (browser, partner page):** "Now the important part: another
+  agentic website — say a freight forwarder — discovers our agents from the
+  manifest, asks its visitor's consent, and calls our Cross-checker before
+  accepting the shipment. No account, no server, their key never reaches us."
+  (Click the consent/call button, show result table.)
+- **1:35–1:50 (face):** "Honest limits: structured input only, no OCR yet, and
+  it's a pre-check, not a customs filing. The document checks itself — and any
+  agent on the web can ask it to. Thank you."
+
+## What needs Ace (in order)
+1. **Devpost account + Join Hackathon** on cognizant-agenticweb.devpost.com
+   (also unlocks Otari credits for early registrants — first 100 per repo README).
+2. **Otari account/key** for the chat demo + video (low spending limit key).
+3. **Deploy** this folder to Vercel (steps in README) and share the live URL.
+4. **Run official conformance check** `node conformance/check_site.mjs <URL>`
+   (or approve Baz to run it once deployed) and fix any FAIL.
+5. **Record + upload the <2-min video** (script above; Ace appears/narrates).
+6. **Screenshots** of the live site.
+7. **Final submission approval** on Devpost before 11 Jan 2027 21:30 IST —
+   nothing is submitted without Ace's approval.

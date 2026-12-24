@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI model settings · ExportDoc Copilot</title><meta name="description" content="ExportDoc Copilot: an open agentic website whose Extractor, Cross-checker and Compliance agents verify invoice and packing list agree before customs.">
+<link rel="agent-manifest" href="./agent-manifest.json"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./assets/styles.css"></head><body>
+<header><div class="wrap"><a class="logo" href="./index.html">ExportDoc <span>Copilot</span></a>
+<nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
+<h1>AI model settings</h1>
+<section class="card"><p>Bring your own key. It is stored only in this browser (localStorage for this origin), sent only to the router below, and never placed in URLs, prompts, agent files or requests to other sites. Use a key with a spending limit.</p>
+<label for="byok-key">API key</label><input id="byok-key" type="password" autocomplete="off" placeholder="Paste your API key" data-agent-check="key">
+<label for="byok-base">Router base URL (OpenAI-compatible)</label><input id="byok-base" type="url">
+<label for="byok-model">Model</label><input id="byok-model" type="text">
+<p><button id="byok-save" data-agent-check="key-save">Save and start</button> <button id="byok-clear" class="secondary">Delete saved key</button></p>
+<p class="small" id="byok-status"></p>
+<p>Default router: Mozilla Otari (<code>https://api.otari.ai/api/v1</code>), model <code>alibaba/qwen3.8-flash</code>. Any OpenAI-compatible router that allows browser calls works. The deterministic sample check needs no key at all.</p></section>
+</main><footer>ExportDoc Copilot · Founded by Mohammed Saque N · Shadow pre-check only — nothing here files with customs or is legal/customs advice.<br>
+<a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./exportdoc_copilot.network.json">exportdoc_copilot.network.json</a><br>© 2026 Mohammed Saque N</footer>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">Confirm this action?</h2><p id="confirm-text"></p>
+<p><button id="confirm-yes">Confirm</button> <button id="confirm-no" class="secondary">No, cancel</button></p></dialog>
+<script src="./assets/core.js"></script><script src="./assets/site-actions.js"></script><script src="./runtime/runtime.js"></script>
+<script>
+var s=ExportDocRuntime.settings();
+document.getElementById('byok-base').value=s.base_url;document.getElementById('byok-model').value=s.model;
+if(s.api_key)document.getElementById('byok-status').textContent='A key is saved in this browser.';
+document.getElementById('byok-save').onclick=function(){ExportDocRuntime.saveSettings({api_key:document.getElementById('byok-key').value.trim(),base_url:document.getElementById('byok-base').value.trim(),model:document.getElementById('byok-model').value.trim()});document.getElementById('byok-status').textContent='Saved.';};
+document.getElementById('byok-clear').onclick=function(){ExportDocRuntime.clearSettings();document.getElementById('byok-key').value='';document.getElementById('byok-status').textContent='Saved key deleted.';};
+</script></body></html>
