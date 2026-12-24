@@ -1,15 +1,24 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073763">
 <title>Cross-site call · ExportDoc Copilot</title><meta name="description" content="ExportDoc Copilot: an open agentic website whose Extractor, Cross-checker and Compliance agents verify invoice and packing list agree before customs.">
 <link rel="agent-manifest" href="./agent-manifest.json"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./assets/styles.css"></head><body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <header><div class="wrap"><a class="logo" href="./index.html">ExportDoc <span>Copilot</span></a>
-<nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
-<h1>Cross-site call: a partner site invokes our Cross-checker</h1>
-<p>This page plays the role of <em>another</em> agentic website — say a freight forwarder deciding whether to accept a shipment. It discovers ExportDoc Copilot's agents from the public manifest, asks for your consent before contacting the other origin, then runs the Cross-checker in <em>your</em> browser, as the Open Agentic Web spec requires. Deploy a second copy of this site on another origin and point the URL at it for a true cross-origin call; the public agent files are served with <code>Access-Control-Allow-Origin: *</code>.</p>
+<nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html" aria-current="page">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main id="main">
+<p><a class="backlink" href="./index.html">&larr; Back to home</a></p>
+<h1>Cross-site call: another website checks documents with our agents</h1>
+<p>Imagine a freight forwarder's website deciding whether to accept a shipment. Instead of building its own checker, it can ask ExportDoc Copilot's Cross-checker to verify the documents — with your permission, in your browser. Here's how it works:</p>
+<ol>
+<li><strong>Discover:</strong> the partner site reads our public agent list (<code>agent-manifest.json</code>).</li>
+<li><strong>Consent:</strong> you agree before anything is contacted — press the button below.</li>
+<li><strong>Check:</strong> the Cross-checker runs on the sample documents in this browser and shows the result.</li>
+</ol>
+<p class="small">To try a true cross-origin call, deploy a second copy of this site on another web address and paste that address below. The public agent files are served with <code>Access-Control-Allow-Origin: *</code> (see <code>vercel.json</code> in the repo).</p>
 <section class="card">
-<label for="peer-base">Partner agent-site base URL (folder holding agent-manifest.json)</label>
+<label for="peer-base">Partner agent-site address (the folder holding agent-manifest.json)</label>
 <input id="peer-base" type="url">
-<p><button id="peer-call">I agree — contact that origin and call the Cross-checker</button></p>
-<div id="peer-out" aria-live="polite"></div></section>
+<p><button id="peer-call">I agree — contact that site and run the Cross-checker</button></p>
+<div id="peer-out" aria-live="polite"><p class="empty">Nothing called yet. Press the button above to discover the agents and run the Cross-checker on the sample documents.</p></div></section>
 </main><footer>ExportDoc Copilot · Founded by Mohammed Saque N · Shadow pre-check only — nothing here files with customs or is legal/customs advice.<br>
 <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./exportdoc_copilot.network.json">exportdoc_copilot.network.json</a><br>© 2026 Mohammed Saque N</footer>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">Confirm this action?</h2><p id="confirm-text"></p>
@@ -19,8 +28,11 @@
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 document.getElementById('peer-base').value=new URL('./',location.href).href;
 document.getElementById('peer-call').onclick=function(){
+  var btn=document.getElementById('peer-call');
   var base=document.getElementById('peer-base').value.trim();if(!base.endsWith('/'))base+='/';
-  var out=document.getElementById('peer-out');out.innerHTML='<p>Contacting '+esc(new URL(base).origin)+' …</p>';
+  var out=document.getElementById('peer-out');
+  btn.disabled=true;btn.textContent='Contacting…';
+  out.innerHTML='<p class="notice info">Contacting '+esc(new URL(base).origin)+' — reading its public agent list…</p>';
   fetch(base+'agent-manifest.json').then(function(r){if(!r.ok)throw new Error('manifest returned '+r.status);return r.json()})
   .then(function(manifest){
     var entry=manifest.networks.filter(function(n){return n.name==='exportdoc_copilot'})[0];
@@ -33,11 +45,15 @@ document.getElementById('peer-call').onclick=function(){
     var names=r.network.tools.map(function(a){return a.name});
     if(names.indexOf('cross_checker')===-1)throw new Error('Peer network has no cross_checker agent.');
     var result=ExportDocCore.crossCheckDocuments(ExportDocCore.SAMPLE);
-    out.innerHTML='<p>Discovered agents on the partner site: <strong>'+names.map(esc).join(', ')+'</strong> (front agent: '+esc(r.entry.front_man)+').</p>'
+    out.innerHTML='<p class="notice ok">&#10003; Cross-checker ran on the sample documents.</p>'
+     +'<p>Discovered agents on the partner site: <strong>'+names.map(esc).join(', ')+'</strong> (front agent: '+esc(r.entry.front_man)+').</p>'
      +'<p>Cross-checker result on the sample documents, run in this browser: <strong>'+result.checked_fields+' fields compared, '+result.mismatches.length+' mismatch(es)</strong>.</p>'
      +'<div class="tablewrap"><table><tr><th>Field</th><th>Invoice</th><th>Packing list</th><th>Severity</th></tr>'
      +result.mismatches.map(function(m){return '<tr><td>'+esc(m.field)+'</td><td>'+esc(m.invoice_value)+'</td><td>'+esc(m.packing_list_value)+'</td><td class="sev-'+esc(m.severity)+'">'+esc(m.severity)+'</td></tr>'}).join('')+'</table></div>'
      +'<p class="small">The forwarder can now refuse or query this shipment before accepting it — no account, no API key exchange, no server on either side.</p>';
-  }).catch(function(e){out.innerHTML='<p class="verdict bad">'+esc(e.message)+'</p><p class="small">A cross-origin call needs the partner files served over HTTPS with CORS enabled (see vercel.json in the repo).</p>'});
+    btn.disabled=false;btn.textContent='I agree — contact that site and run the Cross-checker';
+  }).catch(function(e){out.innerHTML='<p class="verdict bad">'+esc(e.message)+'</p><p class="small">What to try next: check the address above ends with a folder holding agent-manifest.json, and that the site is served over HTTPS with CORS enabled (see vercel.json in the repo).</p>';
+  btn.disabled=false;btn.textContent='I agree — contact that site and run the Cross-checker';
+});
 };
 </script></body></html>

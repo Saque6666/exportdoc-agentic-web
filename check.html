@@ -1,30 +1,42 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073763">
 <title>Check documents · ExportDoc Copilot</title><meta name="description" content="ExportDoc Copilot: an open agentic website whose Extractor, Cross-checker and Compliance agents verify invoice and packing list agree before customs.">
 <link rel="agent-manifest" href="./agent-manifest.json"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./assets/styles.css"></head><body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <header><div class="wrap"><a class="logo" href="./index.html">ExportDoc <span>Copilot</span></a>
-<nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
+<nav><a href="./index.html">Home</a><a href="./check.html" aria-current="page">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main id="main">
+<p><a class="backlink" href="./index.html">&larr; Back to home</a></p>
 <p class="eyebrow" style="color:var(--accent)">Extractor → Cross-checker → Compliance</p><h1>Check documents</h1>
 <p>Upload or paste your own invoice and packing list and the agents check them end to end — parse, cross-check, compliance verdict, exportable report, saved history. Everything runs on this device; nothing is uploaded to any server.</p>
+<ol class="steps" id="steps" aria-label="Your progress">
+<li id="step-1" class="active"><b>Step 1 · Add documents</b>Upload or paste your invoice and packing list below — or load a demo shipment.</li>
+<li id="step-2"><b>Step 2 · Parse each document</b>Press “Parse invoice” and “Parse packing list”. A demo shipment parses itself.</li>
+<li id="step-3"><b>Step 3 · Run the check</b>Press “Run the check” to get the verdict, every mismatch and a downloadable report.</li>
+</ol>
 <p><strong>Supported input:</strong> .txt, .md, .csv or .json files, or pasted text. Labelled fields (<code>Invoice No:</code>, <code>Currency:</code>, <code>Incoterm:</code>, <code>Country of Origin:</code>, <code>Total Value:</code>), CSV tables with a header row, pipe-separated item lines (<code>SKU | description | HS | qty | unit | price | total</code>), or item lines like <code>COFFEE-500 Roasted coffee beans HS 090121 500 cartons @ 20.00 = 10000</code>. <strong>Not supported in this version:</strong> PDF, DOCX and images — there is no OCR or binary document reader here, and the page says so instead of guessing. Paste the text of a PDF instead.</p>
 <div class="grid" id="scenarios"></div>
 
 <section class="card"><h2>1 · Your documents</h2>
-<div class="grid" style="grid-template-columns:1fr 1fr">
+<div class="two-col">
 <div>
 <h3>Commercial invoice</h3>
-<p><input type="file" id="file-invoice" accept=".txt,.md,.csv,.json,.pdf,.docx,.doc"> <span class="small" id="file-invoice-name"></span></p>
+<label class="file-label" for="file-invoice">Choose an invoice file (.txt, .md, .csv or .json)</label>
+<p><input type="file" id="file-invoice" accept=".txt,.md,.csv,.json"> <span class="small" id="file-invoice-name"></span></p>
+<p class="small">PDFs and scanned images can't be read yet — paste the text instead (see below).</p>
 <label for="text-invoice">Or paste the invoice text</label>
 <textarea id="text-invoice" rows="10" placeholder="Invoice No: INV-2027-0099&#10;Currency: USD&#10;Incoterm: FOB&#10;Country of Origin: IN&#10;COFFEE-500 Roasted coffee beans HS 090121 500 cartons @ 20.00 = 10000&#10;Total Value: USD 12500"></textarea>
 <p><button id="parse-invoice">Parse invoice</button></p>
-<div id="parsed-invoice" aria-live="polite"></div>
+<div id="parsed-invoice" aria-live="polite"><p class="empty">Nothing parsed yet. Paste your invoice text above (or choose a file), then press “Parse invoice”. Need an example? Load a demo shipment above — it fills everything in.</p></div>
 </div>
 <div>
 <h3>Packing list</h3>
-<p><input type="file" id="file-packing" accept=".txt,.md,.csv,.json,.pdf,.docx,.doc"> <span class="small" id="file-packing-name"></span></p>
+<label class="file-label" for="file-packing">Choose a packing-list file (.txt, .md, .csv or .json)</label>
+<p><input type="file" id="file-packing" accept=".txt,.md,.csv,.json"> <span class="small" id="file-packing-name"></span></p>
+<p class="small">PDFs and scanned images can't be read yet — paste the text instead (see below).</p>
 <label for="text-packing">Or paste the packing-list text</label>
 <textarea id="text-packing" rows="10" placeholder="Invoice No: INV-2027-0099&#10;Currency: USD&#10;Incoterm: FOB&#10;Country of Origin: IN&#10;COFFEE-500 | Roasted coffee beans | 090121 | 500 | cartons | 20.00 | 10000&#10;Total: 12500"></textarea>
 <p><button id="parse-packing">Parse packing list</button></p>
-<div id="parsed-packing" aria-live="polite"></div>
+<div id="parsed-packing" aria-live="polite"><p class="empty">Nothing parsed yet. Paste your packing-list text above (or choose a file), then press “Parse packing list”. Need an example? Load a demo shipment above — it fills everything in.</p></div>
 </div>
 </div>
 <details><summary><strong>Advanced: paste structured JSON for both documents</strong></summary>
@@ -33,9 +45,9 @@
 </section>
 
 <section class="card"><h2>2 · Run the agent network</h2>
-<p><button id="run">Run Extractor → Cross-checker → Compliance</button>
+<p><button id="run">Run the check</button>
 <span class="small" id="run-hint">Parse both documents first — or load a demo shipment above.</span></p>
-<div id="out" aria-live="polite"></div>
+<div id="out" aria-live="polite"><p class="empty">No check run yet. <strong>Step 1:</strong> add both documents above. <strong>Step 2:</strong> parse each one. <strong>Step 3:</strong> press “Run the check”. Or load a demo shipment above to see a full result in one click.</p></div>
 <p id="export-row" hidden>
 <button id="dl-json">Download JSON report</button>
 <button id="dl-html">Download printable HTML report</button>
@@ -103,10 +115,20 @@ function parseKind(kind){
 }
 document.getElementById('parse-invoice').onclick=function(){parseKind('invoice')};
 document.getElementById('parse-packing').onclick=function(){parseKind('packing_list')};
+function updateStepper(){
+  var s1=document.getElementById('step-1'),s2=document.getElementById('step-2'),s3=document.getElementById('step-3');
+  if(!s1)return;
+  var both=!!(parsedDocs.invoice&&parsedDocs.packing_list);
+  var any=!!(parsedDocs.invoice||parsedDocs.packing_list);
+  s1.className=both?'done':'active';
+  s2.className=both?(lastRun?'done':'active'):(any?'active':'');
+  s3.className=lastRun?'done':(both?'active':'');
+}
 function updateRunHint(){
   document.getElementById('run-hint').textContent=
     (parsedDocs.invoice&&parsedDocs.packing_list)?'Both documents parsed — ready to run. Strictness: '+settings.strictness+'; default currency: '+settings.default_currency+'.'
     :'Parse both documents first — or load a demo shipment above.';
+  updateStepper();
 }
 document.getElementById('load-json').onclick=function(){
   var parsed;
@@ -130,6 +152,7 @@ function renderRun(r,title){
   var high=r.cross_check.mismatches.filter(function(m){return m.severity==='high'}).length;
   var cls=r.verdict==='fix_before_filing'?'bad':(r.verdict==='review_warnings'?'warn':'ok');
   return (title?'<h3>'+esc(title)+'</h3>':'')
+   +'<p class="notice ok">&#10003; Check complete — see the verdict and every mismatch below.</p>'
    +'<div class="kpis"><div class="kpi"><b>'+r.cross_check.checked_fields+'</b><span>fields compared</span></div>'
    +'<div class="kpi"><b>'+r.cross_check.mismatches.length+'</b><span>mismatches caught</span></div>'
    +'<div class="kpi"><b>'+high+'</b><span>high severity</span></div>'
@@ -148,12 +171,26 @@ function showRun(r,title,meta){
   var entry=ExportDocHistory.saveRun(localStorage,r,{source:lastMeta.source,title:lastMeta.title,documents:{invoice:parsedDocs.invoice,packing_list:parsedDocs.packing_list}});
   lastMeta.history_id=entry.id;
   renderHistory();
+  updateStepper();
 }
 document.getElementById('run').onclick=function(){
   var out=document.getElementById('out');
-  if(!parsedDocs.invoice||!parsedDocs.packing_list){out.innerHTML='<p class="verdict bad">Parse both documents first, or load a demo shipment above.</p>';return}
-  var r=ExportDocCore.runNetwork({invoice:parsedDocs.invoice,packing_list:parsedDocs.packing_list},{strict:settings.strictness==='strict'});
-  showRun(r,'Your documents — check result',{source:'upload',title:'Invoice '+(parsedDocs.invoice.invoice_number||'(no number)')});
+  if(!parsedDocs.invoice||!parsedDocs.packing_list){
+    var missing=[];
+    if(!parsedDocs.invoice)missing.push('your invoice');
+    if(!parsedDocs.packing_list)missing.push('your packing list');
+    out.innerHTML='<p class="verdict bad">Still missing '+esc(missing.join(' and '))+'.</p><p>What to do next: paste the missing document above and press its “Parse” button — or load a demo shipment above and the check will run right away.</p>';
+    return;
+  }
+  var btn=document.getElementById('run');btn.disabled=true;btn.textContent='Checking…';
+  out.innerHTML='<p class="notice info">Checking your documents on this device — Extractor, then Cross-checker, then Compliance…</p>';
+  setTimeout(function(){
+    var r=ExportDocCore.runNetwork({invoice:parsedDocs.invoice,packing_list:parsedDocs.packing_list},{strict:settings.strictness==='strict'});
+    showRun(r,'Your documents — check result',{source:'upload',title:'Invoice '+(parsedDocs.invoice.invoice_number||'(no number)')});
+    btn.disabled=false;btn.textContent='Run the check';
+    updateStepper();
+    document.getElementById('out').scrollIntoView({behavior:'smooth'});
+  },30);
 };
 document.getElementById('dl-json').onclick=function(){
   if(!lastRun)return;
@@ -174,7 +211,7 @@ document.getElementById('print-report').onclick=function(){
 function renderHistory(){
   var list=ExportDocHistory.list(localStorage);
   var box=document.getElementById('history-list');
-  if(!list.length){box.innerHTML='<p class="small">No saved runs yet.</p>';return;}
+  if(!list.length){box.innerHTML='<p class="empty">No saved runs yet — run your first check above and it will appear here.</p>';return;}
   box.innerHTML='<div class="tablewrap"><table><tr><th>Saved</th><th>Invoice</th><th>Verdict</th><th>Mismatches</th><th>High severity</th><th>Source</th><th></th></tr>'
     +list.map(function(e){
       return '<tr><td>'+esc(new Date(e.saved_at).toLocaleString())+'</td><td>'+esc(e.invoice_number||'—')+'</td><td>'+esc(e.verdict.replace(/_/g,' '))+'</td><td>'+e.mismatches+'</td><td>'+e.high_severity+'</td><td>'+esc(e.source)+'</td>'
@@ -196,8 +233,12 @@ function renderHistory(){
   });
 }
 document.getElementById('history-clear').onclick=function(){
-  if(!confirm('Delete all saved check history in this browser?'))return;
-  ExportDocHistory.clear(localStorage);renderHistory();
+  var dlg=document.getElementById('confirm-dialog');
+  document.getElementById('confirm-title').textContent='Delete all saved history?';
+  document.getElementById('confirm-text').textContent='This deletes every saved check in this browser. It cannot be undone.';
+  document.getElementById('confirm-yes').onclick=function(){dlg.close();ExportDocHistory.clear(localStorage);renderHistory();};
+  document.getElementById('confirm-no').onclick=function(){dlg.close();};
+  dlg.showModal();
 };
 renderHistory();
 
@@ -214,6 +255,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-scenario]'),functi
     var r=ExportDocCore.runNetwork(sc.documents,{strict:settings.strictness==='strict'});
     showRun(r,sc.title+' — demo result',{source:'demo:'+sc.id,title:sc.title});
     updateRunHint();
+    document.getElementById('out').scrollIntoView({behavior:'smooth'});
   };
 });
 document.getElementById('docs').value=JSON.stringify(ExportDocCore.SAMPLE,null,2);

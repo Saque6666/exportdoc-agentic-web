@@ -1,15 +1,23 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073763">
 <title>Home · ExportDoc Copilot</title><meta name="description" content="ExportDoc Copilot: an open agentic website whose Extractor, Cross-checker and Compliance agents verify invoice and packing list agree before customs.">
 <link rel="agent-manifest" href="./agent-manifest.json"><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./assets/styles.css"></head><body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <header><div class="wrap"><a class="logo" href="./index.html">ExportDoc <span>Copilot</span></a>
-<nav><a href="./index.html">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main>
-<section class="hero"><p class="eyebrow">Open agentic website · Trade documents</p><h1>The document that checks itself.</h1>
-<p>ExportDoc Copilot is an <strong>open agentic website</strong>: its agent network is published as JSON, runs in your browser on your own LLM key, and can be called by other agentic websites. An Extractor, a Cross-checker and a Compliance agent verify that a commercial invoice and packing list agree — HS code, quantity, value — before customs ever sees them.</p>
-<p><button id="run-sample">Run the 60-second demo (no key needed)</button> <a class="btn secondary" href="./check.html">Upload your own documents</a> <a class="btn secondary" href="./partner.html">See another site call our agents</a></p>
-<div class="trust"><span>Runs in your browser</span><span>Your key, your router</span><span>No account</span><span>Published agent manifest</span><span>Cross-site callable</span></div></section>
+<nav><a href="./index.html" aria-current="page">Home</a><a href="./check.html">Check documents</a><a href="./agents.html">Agents</a><a href="./partner.html">Cross-site call</a><a href="./settings.html">AI model settings</a><a href="./about.html">About</a></nav></div></header><main id="main">
+<section class="hero"><p class="eyebrow">Free · No account · Runs in your browser</p><h1>Catch invoice and packing-list mistakes before customs does.</h1>
+<p>ExportDoc Copilot checks that your commercial invoice and packing list agree — HS codes, quantities and values — in about a minute. Built for exporters, freight forwarders and anyone who files trade documents. Nothing is uploaded: the check runs on this device.</p>
+<p><button id="run-sample">Try it now — free demo, no sign-up</button> <a class="btn secondary" href="./check.html">Upload your own documents</a> <a class="btn secondary" href="./partner.html">See another site call our agents</a></p>
+<div class="trust"><span>Free demo in one click</span><span>No account</span><span>Your documents stay on your device</span><span>Downloadable report</span></div></section>
+
+<section aria-label="How it works"><div class="howto">
+<div class="step"><span class="num">1</span><h3>Add your documents</h3><p>Try a demo shipment below, or upload your own invoice and packing list on the Check page.</p></div>
+<div class="step"><span class="num">2</span><h3>Agents compare every field</h3><p>One agent reads both documents, a second compares them line by line, and a third checks HS codes, currency and totals.</p></div>
+<div class="step"><span class="num">3</span><h3>Fix what they flag</h3><p>Every mismatch shows both values and the fix. Download the report or send it to your broker.</p></div>
+</div></section>
 
 <section><h2>Try it in one click — three demo shipments</h2>
-<p class="small">Fictional demo data, labelled as such. Each run executes the full Extractor → Cross-checker → Compliance network on this device; nothing is uploaded.</p>
+<p class="small">Fictional demo data, labelled as such. Pick one — the check runs instantly on this device; nothing is uploaded.</p>
 <div class="grid" id="scenarios"></div></section>
 
 <section class="card"><h2>How the agent network works</h2>
@@ -21,11 +29,12 @@
 <div class="node"><b>Verdict</b><small>Fix before filing — or ready for broker review</small></div></div>
 <p>The network itself is public data — <a href="./agent-manifest.json"><code>agent-manifest.json</code></a> and <a href="./exportdoc_copilot.network.json"><code>exportdoc_copilot.network.json</code></a> — so a freight forwarder's, marketplace's or bank's agentic website can discover these agents, ask its visitor's consent, and call the Cross-checker before accepting a shipment. No account, no API-key exchange, no server on either side.</p></section>
 
-<section class="card" id="sample-result" hidden><h2>Sample check result</h2><div id="sample-out"></div></section>
+<section class="card" id="sample-result" hidden><h2>Sample check result</h2><div id="sample-out" aria-live="polite"></div></section>
 
 <section class="card"><h2>Ask the agent network</h2>
+<p class="small">Optional: chat with the agents using your own AI key. The demo checks above need no key at all.</p>
 <p class="small">Bring your own key: it stays in this browser and is sent only to the router you choose. The site host does not pay for, or see, your model calls.</p>
-<details open><summary><strong>⚙ AI model settings</strong></summary>
+<details><summary><strong>⚙ AI model settings</strong></summary>
 <label for="byok-key">API key (e.g. Mozilla Otari)</label>
 <input id="byok-key" type="password" autocomplete="off" placeholder="Paste your API key" data-agent-check="key">
 <label for="byok-base">Router base URL</label>
@@ -69,6 +78,7 @@ function renderRun(r,title){
   var high=r.cross_check.mismatches.filter(function(m){return m.severity==='high'}).length;
   var cls=r.verdict==='fix_before_filing'?'bad':(r.verdict==='review_warnings'?'warn':'ok');
   return (title?'<h3>'+esc(title)+'</h3>':'')
+   +'<p class="notice ok">&#10003; Check complete — see the verdict and every mismatch below.</p>'
    +'<div class="kpis"><div class="kpi"><b>'+r.cross_check.checked_fields+'</b><span>fields compared</span></div>'
    +'<div class="kpi"><b>'+r.cross_check.mismatches.length+'</b><span>mismatches caught</span></div>'
    +'<div class="kpi"><b>'+high+'</b><span>high severity</span></div>'
@@ -85,7 +95,7 @@ function showRun(docs,title){
 document.getElementById('run-sample').onclick=function(){showRun(ExportDocCore.SAMPLE,'Everyday mismatch — demo result');};
 var tags={clean:'tag-clean',mismatch:'tag-mismatch',high_risk:'tag-high'};
 document.getElementById('scenarios').innerHTML=ExportDocCore.SCENARIOS.map(function(sc){
-  return '<button class="scenario" data-scenario="'+esc(sc.id)+'"><span class="tag '+tags[sc.id]+'">'+esc(sc.id.replace('_',' '))+'</span><strong>'+esc(sc.title)+'</strong><span>'+esc(sc.blurb)+' Click to run.</span></button>';
+  return '<button class="scenario" data-scenario="'+esc(sc.id)+'"><span class="tag '+tags[sc.id]+'">'+esc(sc.id.replace('_',' '))+'</span><strong>'+esc(sc.title)+'</strong><span>'+esc(sc.blurb)+' Click to run the check.</span></button>';
 }).join('');
 Array.prototype.forEach.call(document.querySelectorAll('[data-scenario]'),function(btn){
   btn.onclick=function(){
