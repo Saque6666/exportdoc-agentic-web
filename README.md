@@ -1,7 +1,7 @@
 # ExportDoc Copilot — Open Agentic Website
 
 Cognizant Open Agentic Web Challenge entry (deadline Mon 11 Jan 2027, 21:30 IST).
-Founded by Mohammed Saque N.
+Built by SAQUE.
 
 An open agentic website: the agent network is published as JSON, runs in the
 visitor's browser on the visitor's own LLM key (BYOK), and can be called by

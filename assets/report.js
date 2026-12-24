@@ -73,7 +73,7 @@
       }).join('') + '</ol>' +
       '<h2>Mismatches (invoice vs packing list)</h2>' + mismatchRows() +
       '<h2>Compliance findings</h2>' + findingRows() +
-      '<p class="meta">' + esc(r.disclaimer) + ' Founded by Mohammed Saque N.</p>' +
+      '<p class="meta">' + esc(r.disclaimer) + ' · SAQUE.</p>' +
       '</body></html>';
   }
 

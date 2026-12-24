@@ -75,7 +75,9 @@ for (const p of ['index.html', 'check.html', 'agents.html', 'partner.html', 'set
   t('page exists: ' + p, existsSync(root + p));
 const index = readFileSync(root + 'index.html', 'utf8');
 t('data-agent-check marks', ['key', 'key-save', 'input', 'send'].every(m => index.includes(`data-agent-check="${m}"`)));
-t('founder credit', index.includes('Founded by Mohammed Saque N'));
+t('founder credit is SAQUE only', index.includes('· SAQUE ·') && !index.includes('Mohammed Saque N'));
+const shipped = ['index.html', 'check.html', 'agents.html', 'partner.html', 'settings.html', 'about.html', 'privacy.html', 'terms.html'].map(p => readFileSync(root + p, 'utf8')).join('\n') + readFileSync(root + 'assets/report.js', 'utf8');
+t('no full-name founder credit in shipped pages/report', !shipped.includes('Mohammed Saque N') && shipped.includes('SAQUE'));
 t('no local framing', !/Ambur|Tamil Nadu/i.test(index));
 t('partner page consent + manifest fetch', readFileSync(root + 'partner.html', 'utf8').includes('I agree') );
 

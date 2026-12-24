@@ -68,7 +68,7 @@ legal or customs advice; a broker should still review before filing.
 
 **Built with:** standard web technologies only — HTML/CSS/JavaScript, JSON,
 CORS, Vercel static hosting; OpenAI-compatible BYOK routing (Mozilla Otari by
-default). Founded by Mohammed Saque N.
+default). Built by SAQUE.
 
 ## Links to fill in at submission
 - Live agentic website URL: https://exportdoc-agentic-web.vercel.app
