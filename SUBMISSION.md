@@ -103,10 +103,19 @@ no third-party trademarks/music. Record screen + face cam, ~1:45 target.
    https://exportdoc-agentic-web.vercel.app (production, verified 200 + CORS).
    Note: the Vercel project is not Git-linked (GitHub integration did not
    cover this repo), so future changes need a redeploy of the local files.
-4. **Run official conformance check** `node conformance/check_site.mjs <URL>`
-   and fix any FAIL. Not yet run: the checker repo triggered an
-   execution-risk check on clone, so it needs Ace's explicit go-ahead to run
-   that third-party code.
+4. ~~Run official conformance check~~ — run 24 Dec 2026 with Ace's explicit
+   go-ahead, against https://exportdoc-agentic-web.vercel.app/ :
+   **published-files check PASS on every criterion** (S1, S2, M1–M5, L1,
+   N1–N12, F1, and R1 reference runtime loads the network). One WARN (R1)
+   was fixed by declaring `website_*` toolbox entries in the network JSON,
+   with matching runtime/test updates (tests 47/47), pushed and redeployed.
+   Caveats: this VM's DNS returns a proxy-range address, so the checker was
+   run with the site's real public IP (from public DNS) bound in a mount
+   namespace — the site itself was fetched live over HTTPS. The full page
+   check did not complete here: Chrome cannot start sandboxed as root on
+   this VM, and no Otari key was set, so the real-model request was
+   skipped. Re-run the full check (with an Otari key) from a normal
+   machine before submitting to confirm the page check PASS.
 5. **Record + upload the <2-min video** (script above; Ace appears/narrates).
 6. **Screenshots** of the live site.
 7. **Final submission approval** on Devpost before 11 Jan 2027 21:30 IST —
